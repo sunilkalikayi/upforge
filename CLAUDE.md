@@ -1,0 +1,192 @@
+# UpForge
+
+Multi-tenant team management platform with multi-program support, attendance tracking, deposit-based penalty management, and daily scheduling.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | Next.js 16 (App Router) |
+| Language | TypeScript |
+| Database | Supabase (PostgreSQL) |
+| ORM | Drizzle ORM (server-side only) |
+| Auth | NextAuth v5 (credentials provider) |
+| Email | Resend |
+| UI | Tailwind CSS v4 + shadcn/ui |
+| Testing | Playwright (E2E) |
+| Deployment | Vercel |
+
+---
+
+## Project Structure
+
+```
+upforge/
+├── src/
+│   ├── app/                    # Next.js App Router pages
+│   │   ├── (auth)/             # Auth pages (login, signup)
+│   │   ├── (dashboard)/        # Protected dashboard routes
+│   │   │   ├── admin/          # Super Admin dashboard
+│   │   │   ├── team/           # Team Admin dashboard + programs
+│   │   │   └── member/         # Member dashboard (read-only)
+│   │   └── api/                # API routes
+│   ├── components/             # React components
+│   │   ├── ui/                 # shadcn/ui components
+│   │   └── ...                 # Feature-specific components
+│   ├── lib/                    # Shared utilities
+│   │   ├── db/                 # Drizzle schema, client, migrations
+│   │   ├── auth/               # NextAuth config
+│   │   └── email/              # Resend templates & helpers
+│   ├── actions/                # Server Actions
+│   └── types/                  # TypeScript type definitions
+├── tests/                      # Playwright E2E tests
+├── docs/                       # Project documentation
+│   ├── frd/                    # Functional Requirements Documents
+│   ├── implementation-plan.md  # Phase-by-phase build plan
+│   └── tech-docs.md            # Technical architecture docs
+├── CLAUDE.md                   # This file
+└── .env.local                  # Environment variables (not committed)
+```
+
+---
+
+## Roles
+
+| Role | Access |
+|------|--------|
+| `SUPER_ADMIN` | Platform-wide: view all teams/programs, override anything, edit/delete debits |
+| `TEAM_ADMIN` | Own team only: create programs, mark attendance, manage members, add credits, set holidays |
+| `MEMBER` | Read-only: view own attendance, deposit balance, transaction history per program |
+
+---
+
+## Key Business Rules
+
+1. **Multi-program model** — a team can run multiple programs simultaneously with fully independent tracking (attendance, finances, holidays, schedule, cutoff)
+2. **Program independence** — marking attendance in Program A has no effect on Program B
+3. **Attendance is strictly day-to-day** — today only, no backdating, no future marking
+4. **Cutoff time** — per-program setting (default 9 PM). After cutoff, attendance is locked permanently
+5. **Editable until cutoff** — Present ↔ Absent toggles allowed before cutoff. Debit/credit adjusts automatically
+6. **Auto-absent at cutoff** — unmarked members are automatically marked absent
+7. **Debits are automatic** — triggered on absence, cannot be edited by Team Admin (Super Admin only)
+8. **Credits are manual** — Team Admin records received payments (offline handling)
+9. **Team names are globally unique** — enforced at DB level
+10. **Program names unique per team** — enforced at DB level
+11. **Weekend holidays** — Saturday/Sunday holiday settings per program, non-retroactive
+12. **Settings changes** — apply from current day forward only
+13. **Multi-team, multi-program members** — a member can belong to multiple teams and be enrolled in multiple programs, each with independent data
+14. **Conditional payment system** — only active when program's deposit amount > 0. If 0, attendance works but no financial tracking
+15. **Deposit auto-calculation** — deposit = penalty × course duration (DAYS: ×1, WEEKS: ×7, MONTHS: ×31). Admin can increase but not decrease below minimum
+16. **Schedule is informational** — daily syllabus/topic tracker per program, does not affect attendance or penalties
+17. **Light & dark theme** — class-based dark mode via `next-themes`, user can toggle, system preference detected, persisted in localStorage
+18. **Soft delete** — team members and program members use `isActive` boolean for removal (preserves historical data)
+
+---
+
+## Development Conventions
+
+### Naming
+- **Files**: kebab-case (`team-settings.tsx`, `mark-attendance.ts`)
+- **Components**: PascalCase (`TeamSettings`, `AttendanceTable`)
+- **Variables/functions**: camelCase (`markAttendance`, `getCurrentBalance`)
+- **DB tables**: snake_case (handled by Drizzle)
+- **Types/Interfaces**: PascalCase with descriptive names (`ProgramMember`, `AttendanceRecord`)
+
+### Patterns
+- **Server Actions** for all mutations (no API routes for form submissions)
+- **API routes** only for external integrations (cron jobs, webhooks)
+- **Drizzle ORM** runs server-side only — never import in client components
+- **Password hashing** via bcrypt before storing
+- **All monetary values** stored as integers (paise/cents) to avoid floating point issues
+
+### Code Quality
+- Every feature includes Playwright E2E tests
+- No `any` types — strict TypeScript
+- No hardcoded strings for roles/statuses — use enums/constants
+
+---
+
+## Environment Variables
+
+```env
+# Supabase
+DATABASE_URL=           # Supabase PostgreSQL connection string
+DIRECT_URL=             # Supabase direct connection (for migrations)
+
+# NextAuth
+NEXTAUTH_SECRET=        # Random secret for session encryption
+NEXTAUTH_URL=           # App URL (http://localhost:3000 in dev)
+
+# Resend
+RESEND_API_KEY=         # Resend email API key
+
+# Super Admin
+SUPER_ADMIN_EMAIL=      # Hardcoded super admin email
+```
+
+---
+
+## Working Rules (MUST FOLLOW)
+
+1. **FRD first, then build** — any change (new feature, modification, fix) must be documented in the FRD before writing any code. FRD is the single source of truth.
+2. **Maintain context** — keep CLAUDE.md, MEMORY.md, and FRD updated after every session
+3. **Keep tech docs** — maintain technical documentation alongside development
+4. **Playwright tests** — every feature gets E2E tests in the same phase
+5. **Maintain FRD** — Functional Requirements Document stays up to date
+6. **No bulk changes** — explain every edit, get approval before making it
+7. **Ask before coding** — always describe what you'll do and wait for confirmation
+8. **No Co-Authored-By** — never add attribution trailers to git commits
+
+---
+
+## Key Documentation
+
+- **FRD**: `docs/frd/` — Functional requirements, business flows, validation rules
+- **Implementation Plan**: `docs/implementation-plan.md` — Phase-by-phase build roadmap
+- **Tech Docs**: `docs/tech-docs.md` — Architecture, DB schema, API design
+
+---
+
+## Database Tables
+
+| Table | Purpose |
+|-------|---------|
+| `users` | All platform users (Super Admin, Team Admin, Member) |
+| `teams` | Team container: unique name, admin link |
+| `programs` | Program within a team: penalty, duration, deposit, cutoff, weekends, active status. Unique(team_id, name) |
+| `team_members` | Links user to team (roster). Soft delete via is_active. Unique(team_id, user_id) |
+| `program_members` | Links team member to program with financials (balance, total_received). Soft delete. Unique(program_id, team_member_id) |
+| `holidays` | Program-specific non-working days. Unique(program_id, date) |
+| `attendance` | Daily records per program: PRESENT/ABSENT. Unique(program_member_id, date) |
+| `transactions` | Financial ledger per program: DEBIT/CREDIT with running balance (only when payment active) |
+| `schedules` | Daily syllabus/topic per program. Unique(program_id, date) |
+| `schedule_items` | Sub-items within a schedule entry, ordered by sort_order |
+
+All monetary values stored as **integers in paise** (₹100 = 10000 paise).
+
+---
+
+## Entity Hierarchy
+
+```
+Team (container — name, admin)
+  ├── TeamMember (team-level roster)
+  └── Program (settings: penalty, deposit, cutoff, weekends)
+        ├── ProgramMember (enrollment with financials)
+        │     ├── Attendance
+        │     └── Transaction
+        ├── Holiday
+        └── Schedule → ScheduleItem
+```
+
+---
+
+## Current Status
+
+- **Phase**: 2 — Auth & Team/Program Management (sub-steps 1-12 complete, sub-step 13 Playwright tests pending)
+- **Phase 1 completed**: Next.js 16 initialized, shadcn/ui, Drizzle ORM (10 tables + relations), NextAuth v5, Playwright, seed script, all 8 FRDs at v2.0, implementation plan, tech docs, renamed to UpForge
+- **Phase 2 completed**: Theme toggle (next-themes), middleware (role-based route protection), sign-up page, login page, logout button, dashboard layout (sticky header), team creation, program creation (deposit auto-calc), program settings update (non-retroactive), team member roster (add/remove with soft delete), program enrollment (enroll from roster / add+enroll), unenroll from program, holiday management (add/remove with date validation), team dashboard (programs grid with links)
+- **Pending**: Playwright E2E tests for Phase 2, Supabase DB setup (DATABASE_URL needed)
+- **Next**: Phase 2 sub-step 13 (Playwright tests), then Phase 3 — Attendance Marking
