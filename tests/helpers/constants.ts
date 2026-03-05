@@ -8,6 +8,7 @@ export const ATTENDANCE_PREFIX = 'e2e-attendance-';
 export const DEPOSITS_PREFIX = 'e2e-deposits-';
 export const SCHEDULE_PREFIX = 'e2e-schedule-';
 export const ROUTE_PREFIX = 'e2e-route-';
+export const MEMBER_DASH_PREFIX = 'e2e-mdash-';
 export const SETUP_PREFIX = 'e2e-setup-';
 
 export const TEST_PASSWORD = 'Test1234!';

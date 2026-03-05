@@ -321,6 +321,61 @@ export async function cleanupSchedules(programId: string) {
   }
 }
 
+/** Seed an attendance record for a program member on a specific date */
+export async function seedAttendanceRecord(
+  programMemberId: string,
+  date: string,
+  status: 'PRESENT' | 'ABSENT',
+) {
+  const sql = getTestDb();
+  try {
+    await sql`
+      INSERT INTO attendance (id, program_member_id, date, status)
+      VALUES (gen_random_uuid(), ${programMemberId}, ${date}, ${status})
+      ON CONFLICT (program_member_id, date) DO UPDATE SET status = ${status}
+    `;
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Seed a credit transaction for a program member */
+export async function seedCreditTransaction(
+  programMemberId: string,
+  amountPaise: number,
+  description: string,
+): Promise<string> {
+  const sql = getTestDb();
+  try {
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+    // Get current balance
+    const pm = await sql`
+      SELECT current_balance FROM program_members WHERE id = ${programMemberId}
+    `;
+    const currentBalance = pm[0]?.current_balance ?? 0;
+    const newBalance = currentBalance + amountPaise;
+
+    // Update balance and total_received
+    await sql`
+      UPDATE program_members
+      SET current_balance = ${newBalance}, total_received = total_received + ${amountPaise}
+      WHERE id = ${programMemberId}
+    `;
+
+    // Insert transaction
+    const result = await sql`
+      INSERT INTO transactions (id, program_member_id, type, amount, balance_after, description, date)
+      VALUES (gen_random_uuid(), ${programMemberId}, 'CREDIT', ${amountPaise}, ${newBalance}, ${description}, ${date})
+      RETURNING id
+    `;
+    return result[0].id;
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Get program's deposit amount */
 export async function getProgramDepositAmount(
   programId: string,

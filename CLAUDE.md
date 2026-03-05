@@ -201,6 +201,7 @@ tests/
 ├── deposits.spec.ts        # 11 tests: deposits page, add credit, ledger, filters, navigation, dashboard link
 ├── holidays.spec.ts        # 3 tests: add/remove holidays
 ├── schedule.spec.ts        # 7 tests: CRUD schedule entries, duplicate date, dashboard link
+├── member-dashboard.spec.ts # 10 tests: program info, today status, attendance, calendar, financial, transactions, navigation, empty state
 └── smoke.spec.ts           # 2 tests: app loads, redirects
 ```
 
@@ -213,6 +214,7 @@ Key patterns:
 - **Radix Popover**: Press `Escape` after date selection to close before interacting with form
 - **Calendar outside days**: Use `td:not([data-disabled]):not([data-outside]) button` selector to avoid picking days from adjacent months
 - **Dialog locators**: Use `getByRole('dialog', { name: /specific title/i })` instead of `[role="dialog"]` — Radix Popover content also has `role="dialog"`, causing strict mode violations
+- **Member tests**: Use `test.use({ storageState: 'tests/.auth/member.json' })` to override per-file; fresh browser context with `{ storageState: { cookies: [], origins: [] } }` for unenrolled member testing
 
 ---
 
@@ -224,5 +226,6 @@ Key patterns:
 - **Phase 3 completed**: Attendance marking page (per program), individual toggle (Present/Absent), bulk mark all present/absent, cutoff enforcement, auto-absent at cutoff (lazy eval), holiday blocking, financial side-effects (auto-debit/credit conditional on deposit > 0), attendance history calendar (monthly grid with detail panel), Super Admin override in actions (UI deferred to Phase 8), schema migration (nullable markedBy, added updatedAt), **61 Playwright E2E tests (all passing)**
 - **Phase 4 completed**: Deposits page (program-level financial overview with summary cards), Add Credit dialog (manual deposit recording), Transaction ledger (full history with member/type/date filters), Super Admin debit edit/delete with balance recalculation, Dashboard Deposits link (conditional on payment active), route guard for disabled payment programs, prefix-targeted test cleanup to prevent cross-spec interference, **70 Playwright E2E tests (all passing)**
 - **Phase 5 completed**: Schedule CRUD (add/edit/delete entries with sub-items), month-based navigation, duplicate date prevention, timezone bug fix (local date formatting instead of UTC toISOString), dashboard Schedule link, **77 Playwright E2E tests (all passing)**
+- **Phase 6 completed**: Member Dashboard — read-only per-program view with program info, today's status (present/absent/holiday/not marked), attendance stats + calendar (color-coded), financial summary (conditional on deposit > 0), transaction history, program selector (multi-program with team grouping), summary table (cross-program overview with tabs), empty state for unenrolled members, **85 Playwright E2E tests (all passing)**
 - **Local Supabase**: Running on custom ports (API=54331, DB=54332, Studio=54333) to avoid conflicts with other projects
-- **Next**: Phase 6 — Member Dashboard
+- **Next**: Phase 7 — Notifications & Email
