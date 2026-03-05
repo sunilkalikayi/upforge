@@ -200,6 +200,7 @@ tests/
 ├── attendance.spec.ts      # 13 tests: mark individual/bulk, toggle, cutoff, holiday, auto-absent, history
 ├── deposits.spec.ts        # 11 tests: deposits page, add credit, ledger, filters, navigation, dashboard link
 ├── holidays.spec.ts        # 3 tests: add/remove holidays
+├── schedule.spec.ts        # 7 tests: CRUD schedule entries, duplicate date, dashboard link
 └── smoke.spec.ts           # 2 tests: app loads, redirects
 ```
 
@@ -210,15 +211,18 @@ Key patterns:
 - **`fullyParallel: false`**: Tests within files run sequentially (create before read/update/delete)
 - **loginViaUI**: Handles `router.refresh()` with `Promise.race` (URL change vs error vs timeout fallback)
 - **Radix Popover**: Press `Escape` after date selection to close before interacting with form
+- **Calendar outside days**: Use `td:not([data-disabled]):not([data-outside]) button` selector to avoid picking days from adjacent months
+- **Dialog locators**: Use `getByRole('dialog', { name: /specific title/i })` instead of `[role="dialog"]` — Radix Popover content also has `role="dialog"`, causing strict mode violations
 
 ---
 
 ## Current Status
 
-- **Phase**: 4 — Deposit & Penalty System (COMPLETE)
+- **Phase**: 5 — Schedule System (COMPLETE)
 - **Phase 1 completed**: Next.js 16 initialized, shadcn/ui, Drizzle ORM (10 tables + relations), NextAuth v5, Playwright, seed script, all 8 FRDs at v2.0, implementation plan, tech docs, renamed to UpForge
 - **Phase 2 completed**: Theme toggle, middleware, sign-up, login, logout, dashboard layout, team creation, program creation (deposit auto-calc), program settings update, team member roster, program enrollment, unenroll, holiday management, team dashboard (programs grid), **48 E2E tests**
 - **Phase 3 completed**: Attendance marking page (per program), individual toggle (Present/Absent), bulk mark all present/absent, cutoff enforcement, auto-absent at cutoff (lazy eval), holiday blocking, financial side-effects (auto-debit/credit conditional on deposit > 0), attendance history calendar (monthly grid with detail panel), Super Admin override in actions (UI deferred to Phase 8), schema migration (nullable markedBy, added updatedAt), **61 Playwright E2E tests (all passing)**
 - **Phase 4 completed**: Deposits page (program-level financial overview with summary cards), Add Credit dialog (manual deposit recording), Transaction ledger (full history with member/type/date filters), Super Admin debit edit/delete with balance recalculation, Dashboard Deposits link (conditional on payment active), route guard for disabled payment programs, prefix-targeted test cleanup to prevent cross-spec interference, **70 Playwright E2E tests (all passing)**
+- **Phase 5 completed**: Schedule CRUD (add/edit/delete entries with sub-items), month-based navigation, duplicate date prevention, timezone bug fix (local date formatting instead of UTC toISOString), dashboard Schedule link, **77 Playwright E2E tests (all passing)**
 - **Local Supabase**: Running on custom ports (API=54331, DB=54332, Studio=54333) to avoid conflicts with other projects
-- **Next**: Phase 5 — Schedule System
+- **Next**: Phase 6 — Member Dashboard

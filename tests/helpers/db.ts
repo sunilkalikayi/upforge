@@ -311,6 +311,16 @@ export async function getMemberBalance(
   }
 }
 
+/** Clean up all schedule entries for a program */
+export async function cleanupSchedules(programId: string) {
+  const sql = getTestDb();
+  try {
+    await sql`DELETE FROM schedules WHERE program_id = ${programId}`;
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Get program's deposit amount */
 export async function getProgramDepositAmount(
   programId: string,

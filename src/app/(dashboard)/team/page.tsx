@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Users, Settings, CalendarDays, ClipboardCheck, Wallet } from 'lucide-react';
+import { Plus, Users, Settings, CalendarDays, ClipboardCheck, Wallet, NotebookText } from 'lucide-react';
 
 export default async function TeamDashboard() {
   const session = await auth();
@@ -162,6 +162,15 @@ export default async function TeamDashboard() {
                       >
                         <Users className="h-3.5 w-3.5" />
                         Members
+                      </Link>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href={`/team/programs/${program.id}/schedule`}
+                        className="gap-1.5"
+                      >
+                        <NotebookText className="h-3.5 w-3.5" />
+                        Schedule
                       </Link>
                     </Button>
                     <Button variant="outline" size="sm" asChild>
