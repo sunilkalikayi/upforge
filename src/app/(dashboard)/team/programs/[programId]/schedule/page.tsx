@@ -1,8 +1,9 @@
 import { auth } from '@/lib/auth/config';
 import { redirect, notFound } from 'next/navigation';
 import { db } from '@/lib/db';
-import { teams, programs, schedules, scheduleItems } from '@/lib/db/schema';
+import { programs, schedules, scheduleItems } from '@/lib/db/schema';
 import { eq, and, gte, lte, asc, inArray } from 'drizzle-orm';
+import { getTeamForUser } from '@/lib/auth/team-access';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -51,16 +52,10 @@ export default async function SchedulePage({
 
   const { programId } = await params;
   const { month } = await searchParams;
+  const user = session.user as { id: string; role: string };
 
-  const userTeams = await db
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.adminId, session.user.id))
-    .limit(1);
-
-  if (userTeams.length === 0) redirect('/team/create');
-
-  const teamId = userTeams[0].id;
+  const teamId = await getTeamForUser(user, programId);
+  if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
 
   const programResults = await db
     .select({ id: programs.id, name: programs.name })

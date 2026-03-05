@@ -8,6 +8,8 @@ import {
   ADMIN_TEAM_NAME,
   ADMIN_PROGRAM_NAME,
   TEST_PASSWORD,
+  SUPER_ADMIN_EMAIL,
+  SUPER_ADMIN_NAME,
 } from '../helpers/constants';
 
 const MEMBER_EMAIL = `${SETUP_PREFIX}member@test.com`;
@@ -65,4 +67,18 @@ setup('create authenticated MEMBER state', async ({ page }) => {
 
   // Save storage state for MEMBER
   await page.context().storageState({ path: 'tests/.auth/member.json' });
+});
+
+setup('create authenticated SUPER_ADMIN state', async ({ page }) => {
+  // Seed a SUPER_ADMIN user via DB
+  await seedUser(SUPER_ADMIN_NAME, SUPER_ADMIN_EMAIL, TEST_PASSWORD, 'SUPER_ADMIN');
+
+  // Login via UI
+  await loginViaUI(page, SUPER_ADMIN_EMAIL, TEST_PASSWORD);
+
+  // Should be on /admin after loginViaUI
+  expect(page.url()).toContain('/admin');
+
+  // Save storage state for SUPER_ADMIN
+  await page.context().storageState({ path: 'tests/.auth/super-admin.json' });
 });

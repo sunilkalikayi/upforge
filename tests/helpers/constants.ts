@@ -10,6 +10,7 @@ export const SCHEDULE_PREFIX = 'e2e-schedule-';
 export const ROUTE_PREFIX = 'e2e-route-';
 export const MEMBER_DASH_PREFIX = 'e2e-mdash-';
 export const NOTIFICATION_PREFIX = 'e2e-ntf-';
+export const ADMIN_DASH_PREFIX = 'e2e-admin-';
 export const SETUP_PREFIX = 'e2e-setup-';
 
 export const TEST_CRON_SECRET = 'e2e-test-cron-secret';
@@ -21,3 +22,7 @@ export const ADMIN_EMAIL = `${SETUP_PREFIX}admin@test.com`;
 export const ADMIN_NAME = 'E2E Admin';
 export const ADMIN_TEAM_NAME = 'E2E Test Team';
 export const ADMIN_PROGRAM_NAME = 'E2E Test Program';
+
+// Super Admin user (shared via storageState)
+export const SUPER_ADMIN_EMAIL = `${SETUP_PREFIX}superadmin@test.com`;
+export const SUPER_ADMIN_NAME = 'E2E Super Admin';

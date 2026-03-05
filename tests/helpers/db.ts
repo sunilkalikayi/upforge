@@ -87,6 +87,19 @@ export async function seedUser(
   }
 }
 
+/** Get a team ID by team name */
+export async function getTeamId(teamName: string): Promise<string | null> {
+  const sql = getTestDb();
+  try {
+    const result = await sql`
+      SELECT id FROM teams WHERE name = ${teamName}
+    `;
+    return result[0]?.id ?? null;
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Get a program ID by team name and program name */
 export async function getProgramId(
   teamName: string,

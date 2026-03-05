@@ -2,7 +2,6 @@ import { auth } from '@/lib/auth/config';
 import { redirect, notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import {
-  teams,
   programs,
   programMembers,
   teamMembers,
@@ -10,6 +9,7 @@ import {
   attendance,
 } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { getTeamForUser } from '@/lib/auth/team-access';
 import { getTodayString, isBeforeCutoff, checkHolidayStatus } from '@/lib/attendance';
 import { autoMarkAbsent } from '@/actions/attendance';
 import { AttendanceMarker } from '@/components/team/attendance-marker';
@@ -26,17 +26,10 @@ export default async function AttendancePage({
   if (!session?.user) redirect('/login');
 
   const { programId } = await params;
+  const user = session.user as { id: string; role: string };
 
-  // Get admin's team
-  const userTeams = await db
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.adminId, session.user.id))
-    .limit(1);
-
-  if (userTeams.length === 0) redirect('/team/create');
-
-  const teamId = userTeams[0].id;
+  const teamId = await getTeamForUser(user, programId);
+  if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
 
   // Get program
   const programResults = await db

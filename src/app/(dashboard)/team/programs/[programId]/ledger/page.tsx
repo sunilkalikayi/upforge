@@ -2,7 +2,6 @@ import { auth } from '@/lib/auth/config';
 import { redirect, notFound } from 'next/navigation';
 import { db } from '@/lib/db';
 import {
-  teams,
   programs,
   programMembers,
   teamMembers,
@@ -10,6 +9,7 @@ import {
   transactions,
 } from '@/lib/db/schema';
 import { eq, and, gte, lte, desc } from 'drizzle-orm';
+import { getTeamForUser } from '@/lib/auth/team-access';
 import { toRupees } from '@/lib/utils';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -37,26 +37,8 @@ export default async function LedgerPage({
   const user = session.user as { id: string; role: string };
   const isSuperAdmin = user.role === 'SUPER_ADMIN';
 
-  // Get team — Team Admin's own team, or derive from program for Super Admin
-  let teamId: string | null = null;
-  if (isSuperAdmin) {
-    const prog = await db
-      .select({ teamId: programs.teamId })
-      .from(programs)
-      .where(eq(programs.id, programId))
-      .limit(1);
-    teamId = prog.length > 0 ? prog[0].teamId : null;
-  } else {
-    const userTeams = await db
-      .select({ id: teams.id })
-      .from(teams)
-      .where(eq(teams.adminId, user.id))
-      .limit(1);
-    if (userTeams.length === 0) redirect('/team/create');
-    teamId = userTeams[0].id;
-  }
-
-  if (!teamId) notFound();
+  const teamId = await getTeamForUser(user, programId);
+  if (!teamId) redirect(isSuperAdmin ? '/admin' : '/team/create');
 
   // Get program
   const programResults = await db
