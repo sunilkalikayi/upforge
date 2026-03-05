@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Users, Settings, CalendarDays } from 'lucide-react';
+import { Plus, Users, Settings, CalendarDays, ClipboardCheck, Wallet } from 'lucide-react';
 
 export default async function TeamDashboard() {
   const session = await auth();
@@ -134,7 +134,27 @@ export default async function TeamDashboard() {
                   <p className="mb-3 text-sm text-muted-foreground">
                     {members} member{members !== 1 ? 's' : ''} enrolled
                   </p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href={`/team/programs/${program.id}/attendance`}
+                        className="gap-1.5"
+                      >
+                        <ClipboardCheck className="h-3.5 w-3.5" />
+                        Attendance
+                      </Link>
+                    </Button>
+                    {paymentActive && (
+                      <Button variant="outline" size="sm" asChild>
+                        <Link
+                          href={`/team/programs/${program.id}/deposits`}
+                          className="gap-1.5"
+                        >
+                          <Wallet className="h-3.5 w-3.5" />
+                          Deposits
+                        </Link>
+                      </Button>
+                    )}
                     <Button variant="outline" size="sm" asChild>
                       <Link
                         href={`/team/programs/${program.id}/members`}

@@ -4,6 +4,8 @@ export const TEAM_PREFIX = 'e2e-team-';
 export const PROG_PREFIX = 'e2e-prog-';
 export const MEMBER_PREFIX = 'e2e-member-';
 export const HOLIDAY_PREFIX = 'e2e-holiday-';
+export const ATTENDANCE_PREFIX = 'e2e-attendance-';
+export const DEPOSITS_PREFIX = 'e2e-deposits-';
 export const ROUTE_PREFIX = 'e2e-route-';
 export const SETUP_PREFIX = 'e2e-setup-';
 
