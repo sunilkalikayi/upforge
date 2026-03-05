@@ -81,9 +81,12 @@ export async function createProgram(formData: FormData): Promise<ActionResult> {
     return { error: 'Invalid course duration unit.' };
   }
 
-  if (!cutoffTime || !/^\d{2}:\d{2}$/.test(cutoffTime)) {
+  if (!cutoffTime || !/^\d{2}:\d{2}(:\d{2})?$/.test(cutoffTime)) {
     return { error: 'Please select a valid cutoff time.' };
   }
+
+  // Normalize to HH:MM (browsers may send HH:MM:SS from type="time" inputs)
+  const normalizedCutoffTime = cutoffTime.slice(0, 5);
 
   const penaltyPaise = toPaise(penaltyRupees);
   const minDeposit = calculateMinDeposit(
@@ -129,7 +132,7 @@ export async function createProgram(formData: FormData): Promise<ActionResult> {
     courseDuration,
     courseDurationUnit,
     depositAmount: depositPaise,
-    cutoffTime,
+    cutoffTime: normalizedCutoffTime,
     saturdayHoliday,
     sundayHoliday,
   });
@@ -184,9 +187,12 @@ export async function updateProgramSettings(
     return { error: 'Penalty amount must be a valid non-negative number.' };
   }
 
-  if (!cutoffTime || !/^\d{2}:\d{2}$/.test(cutoffTime)) {
+  if (!cutoffTime || !/^\d{2}:\d{2}(:\d{2})?$/.test(cutoffTime)) {
     return { error: 'Please select a valid cutoff time.' };
   }
+
+  // Normalize to HH:MM (browsers may send HH:MM:SS from type="time" inputs)
+  const normalizedCutoffTime = cutoffTime.slice(0, 5);
 
   const penaltyPaise = toPaise(penaltyRupees);
   const minDeposit = calculateMinDeposit(
@@ -217,7 +223,7 @@ export async function updateProgramSettings(
     .set({
       penaltyAmount: penaltyPaise,
       depositAmount: depositPaise,
-      cutoffTime,
+      cutoffTime: normalizedCutoffTime,
       saturdayHoliday,
       sundayHoliday,
     })

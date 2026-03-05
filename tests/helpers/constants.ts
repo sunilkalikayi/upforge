@@ -1,0 +1,16 @@
+// Unique email prefixes per test file to prevent cross-contamination
+export const AUTH_PREFIX = 'e2e-auth-';
+export const TEAM_PREFIX = 'e2e-team-';
+export const PROG_PREFIX = 'e2e-prog-';
+export const MEMBER_PREFIX = 'e2e-member-';
+export const HOLIDAY_PREFIX = 'e2e-holiday-';
+export const ROUTE_PREFIX = 'e2e-route-';
+export const SETUP_PREFIX = 'e2e-setup-';
+
+export const TEST_PASSWORD = 'Test1234!';
+
+// Setup project user (shared via storageState)
+export const ADMIN_EMAIL = `${SETUP_PREFIX}admin@test.com`;
+export const ADMIN_NAME = 'E2E Admin';
+export const ADMIN_TEAM_NAME = 'E2E Test Team';
+export const ADMIN_PROGRAM_NAME = 'E2E Test Program';

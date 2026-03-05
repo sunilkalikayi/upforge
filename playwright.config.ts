@@ -2,7 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-  fullyParallel: true,
+  testMatch: '*.spec.ts',
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
@@ -13,8 +14,17 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'setup',
+      testDir: './tests/setup',
+      testMatch: '*.setup.ts',
+    },
+    {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'tests/.auth/team-admin.json',
+      },
+      dependencies: ['setup'],
     },
   ],
   webServer: {

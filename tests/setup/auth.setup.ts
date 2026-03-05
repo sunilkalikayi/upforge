@@ -1,0 +1,68 @@
+import { test as setup, expect } from '@playwright/test';
+import { cleanupByEmailPrefix, seedUser } from '../helpers/db';
+import { signupViaUI, loginViaUI } from '../helpers/auth';
+import {
+  SETUP_PREFIX,
+  ADMIN_EMAIL,
+  ADMIN_NAME,
+  ADMIN_TEAM_NAME,
+  ADMIN_PROGRAM_NAME,
+  TEST_PASSWORD,
+} from '../helpers/constants';
+
+const MEMBER_EMAIL = `${SETUP_PREFIX}member@test.com`;
+
+setup('create authenticated TEAM_ADMIN state', async ({ page }) => {
+  // Clean up any leftover test data
+  await cleanupByEmailPrefix(SETUP_PREFIX);
+
+  // Sign up a TEAM_ADMIN via the UI
+  await signupViaUI(page, ADMIN_NAME, ADMIN_EMAIL, TEST_PASSWORD);
+
+  // Signup calls router.push('/team') on success.
+  // For a new user with no team, /team redirects to /team/create.
+  await page.waitForURL('**/team/**', { timeout: 15000 });
+
+  // Create a team
+  await page.goto('/team/create');
+  await page.locator('#name').fill(ADMIN_TEAM_NAME);
+  await page.locator('button[type="submit"]').click();
+
+  // CreateTeamForm calls router.push('/team') on success
+  await page.waitForURL((url) => url.pathname === '/team', {
+    timeout: 10000,
+  });
+  await expect(page.getByText(ADMIN_TEAM_NAME)).toBeVisible();
+
+  // Create a program for use in member/holiday tests
+  await page.goto('/team/programs/create');
+  await page.locator('#name').fill(ADMIN_PROGRAM_NAME);
+  await page.locator('#penaltyAmount').clear();
+  await page.locator('#penaltyAmount').fill('100');
+  await page.locator('#courseDuration').clear();
+  await page.locator('#courseDuration').fill('1');
+  await page.locator('button[type="submit"]').click();
+
+  // CreateProgramForm calls router.push('/team') on success
+  await page.waitForURL((url) => url.pathname === '/team', {
+    timeout: 10000,
+  });
+  await expect(page.getByText(ADMIN_PROGRAM_NAME)).toBeVisible();
+
+  // Save storage state for TEAM_ADMIN
+  await page.context().storageState({ path: 'tests/.auth/team-admin.json' });
+});
+
+setup('create authenticated MEMBER state', async ({ page }) => {
+  // Seed a MEMBER user via DB
+  await seedUser('E2E Member', MEMBER_EMAIL, TEST_PASSWORD, 'MEMBER');
+
+  // Login via UI — loginViaUI handles the router.refresh() behavior
+  await loginViaUI(page, MEMBER_EMAIL, TEST_PASSWORD);
+
+  // Should be on /member after loginViaUI
+  expect(page.url()).toContain('/member');
+
+  // Save storage state for MEMBER
+  await page.context().storageState({ path: 'tests/.auth/member.json' });
+});
