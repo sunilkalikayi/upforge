@@ -9,7 +9,10 @@ export const DEPOSITS_PREFIX = 'e2e-deposits-';
 export const SCHEDULE_PREFIX = 'e2e-schedule-';
 export const ROUTE_PREFIX = 'e2e-route-';
 export const MEMBER_DASH_PREFIX = 'e2e-mdash-';
+export const NOTIFICATION_PREFIX = 'e2e-ntf-';
 export const SETUP_PREFIX = 'e2e-setup-';
+
+export const TEST_CRON_SECRET = 'e2e-test-cron-secret';
 
 export const TEST_PASSWORD = 'Test1234!';
 

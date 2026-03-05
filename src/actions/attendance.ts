@@ -13,6 +13,10 @@ import {
 import { eq, and, isNull } from 'drizzle-orm';
 import { getTodayString, isBeforeCutoff, checkHolidayStatus } from '@/lib/attendance';
 import { AttendanceStatus, TransactionType } from '@/types';
+import { sendEmail } from '@/lib/email/send';
+import { absenceDebitEmail } from '@/lib/email/templates/absence-debit';
+import { depositExhaustedEmail } from '@/lib/email/templates/deposit-exhausted';
+import { getMemberEmailInfo, getBulkMemberEmailInfo } from '@/lib/email/queries';
 
 type ActionResult = {
   error?: string;
@@ -142,6 +146,9 @@ export async function markAttendance(
   const paymentActive = pm.depositAmount > 0;
   const penaltyAmount = pm.penaltyAmount;
 
+  // Collect debit info for post-transaction email
+  let debitInfo: { newBalance: number; previousBalance: number } | null = null;
+
   await db.transaction(async (tx) => {
     if (existingRecord) {
       // Update existing record
@@ -162,7 +169,6 @@ export async function markAttendance(
     // Financial side-effects (only when payment is active)
     if (paymentActive) {
       const wasAbsent = existingRecord?.status === AttendanceStatus.ABSENT;
-      const wasPresent = existingRecord?.status === AttendanceStatus.PRESENT;
 
       if (status === AttendanceStatus.ABSENT && !wasAbsent) {
         // Debit: new absence or PRESENT -> ABSENT
@@ -181,6 +187,8 @@ export async function markAttendance(
           description: `Absence penalty — ${dateStr}`,
           date: dateStr,
         });
+
+        debitInfo = { newBalance, previousBalance: pm.currentBalance };
       } else if (status === AttendanceStatus.PRESENT && wasAbsent) {
         // Credit reversal: ABSENT -> PRESENT
         const newBalance = pm.currentBalance + penaltyAmount;
@@ -202,6 +210,29 @@ export async function markAttendance(
       // New PRESENT (no existing record): no financial effect
     }
   });
+
+  // NTF-01 + NTF-02: Send debit emails after transaction commits (fire-and-forget)
+  if (debitInfo && paymentActive) {
+    const { newBalance, previousBalance } = debitInfo;
+    void (async () => {
+      const info = await getMemberEmailInfo(programMemberId);
+      if (!info) return;
+      const debitEmail = absenceDebitEmail({
+        ...info,
+        date: dateStr,
+        penaltyAmount,
+        remainingBalance: newBalance,
+      });
+      void sendEmail({ to: info.email, ...debitEmail });
+      if (previousBalance > 0 && newBalance <= 0) {
+        const exhaustedEmail = depositExhaustedEmail({
+          ...info,
+          currentBalance: newBalance,
+        });
+        void sendEmail({ to: info.email, ...exhaustedEmail });
+      }
+    })();
+  }
 
   return {};
 }
@@ -372,6 +403,13 @@ export async function bulkMarkAbsent(programId: string): Promise<ActionResult> {
 
   const paymentActive = program.depositAmount > 0;
 
+  // Collect debited members for post-transaction emails
+  const debitedMembers: Array<{
+    pmId: string;
+    newBalance: number;
+    previousBalance: number;
+  }> = [];
+
   await db.transaction(async (tx) => {
     for (const member of members) {
       const existing = recordMap.get(member.pmId);
@@ -401,6 +439,8 @@ export async function bulkMarkAbsent(programId: string): Promise<ActionResult> {
             description: `Absence penalty — ${today}`,
             date: today,
           });
+
+          debitedMembers.push({ pmId: member.pmId, newBalance, previousBalance: member.currentBalance });
         }
       } else if (existing.status === AttendanceStatus.PRESENT) {
         // Was PRESENT — flip to ABSENT with debit
@@ -429,11 +469,35 @@ export async function bulkMarkAbsent(programId: string): Promise<ActionResult> {
             description: `Absence penalty — ${today}`,
             date: today,
           });
+
+          debitedMembers.push({ pmId: member.pmId, newBalance, previousBalance: member.currentBalance });
         }
       }
       // Already ABSENT — no change
     }
   });
+
+  // NTF-01 + NTF-02: Send debit emails after transaction commits (fire-and-forget)
+  if (debitedMembers.length > 0) {
+    void (async () => {
+      const infoMap = await getBulkMemberEmailInfo(debitedMembers.map((m) => m.pmId));
+      for (const dm of debitedMembers) {
+        const info = infoMap.get(dm.pmId);
+        if (!info) continue;
+        const debitEmail = absenceDebitEmail({
+          ...info,
+          date: today,
+          penaltyAmount: program.penaltyAmount,
+          remainingBalance: dm.newBalance,
+        });
+        void sendEmail({ to: info.email, ...debitEmail });
+        if (dm.previousBalance > 0 && dm.newBalance <= 0) {
+          const exhaustedEmail = depositExhaustedEmail({ ...info, currentBalance: dm.newBalance });
+          void sendEmail({ to: info.email, ...exhaustedEmail });
+        }
+      }
+    })();
+  }
 
   return {};
 }
@@ -488,6 +552,13 @@ export async function autoMarkAbsent(
 
   if (unmarked.length === 0) return { marked: 0 };
 
+  // Collect debited members for post-transaction emails
+  const debitedMembers: Array<{
+    pmId: string;
+    newBalance: number;
+    previousBalance: number;
+  }> = [];
+
   await db.transaction(async (tx) => {
     for (const member of unmarked) {
       // markedBy = null indicates system-marked
@@ -514,9 +585,33 @@ export async function autoMarkAbsent(
           description: `Auto-absence penalty — ${today}`,
           date: today,
         });
+
+        debitedMembers.push({ pmId: member.pmId, newBalance, previousBalance: member.currentBalance });
       }
     }
   });
+
+  // NTF-01 + NTF-02: Send debit emails after transaction commits (fire-and-forget)
+  if (debitedMembers.length > 0) {
+    void (async () => {
+      const infoMap = await getBulkMemberEmailInfo(debitedMembers.map((m) => m.pmId));
+      for (const dm of debitedMembers) {
+        const info = infoMap.get(dm.pmId);
+        if (!info) continue;
+        const debitEmail = absenceDebitEmail({
+          ...info,
+          date: today,
+          penaltyAmount: program[0].penaltyAmount,
+          remainingBalance: dm.newBalance,
+        });
+        void sendEmail({ to: info.email, ...debitEmail });
+        if (dm.previousBalance > 0 && dm.newBalance <= 0) {
+          const exhaustedEmail = depositExhaustedEmail({ ...info, currentBalance: dm.newBalance });
+          void sendEmail({ to: info.email, ...exhaustedEmail });
+        }
+      }
+    })();
+  }
 
   return { marked: unmarked.length };
 }

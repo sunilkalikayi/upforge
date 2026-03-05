@@ -6,6 +6,8 @@ import { auth } from '@/lib/auth/config';
 import { db } from '@/lib/db';
 import { teams, users, teamMembers, programMembers } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { sendEmail } from '@/lib/email/send';
+import { memberInviteEmail } from '@/lib/email/templates/member-invite';
 
 type ActionResult = {
   error?: string;
@@ -70,7 +72,7 @@ export async function addTeamMember(formData: FormData): Promise<ActionResult> {
 
   // Get admin's team
   const userTeams = await db
-    .select({ id: teams.id })
+    .select({ id: teams.id, name: teams.name })
     .from(teams)
     .where(eq(teams.adminId, adminUser.id))
     .limit(1);
@@ -80,6 +82,7 @@ export async function addTeamMember(formData: FormData): Promise<ActionResult> {
   }
 
   const teamId = userTeams[0].id;
+  const teamName = userTeams[0].name;
 
   const name = (formData.get('name') as string)?.trim();
   const email = (formData.get('email') as string)?.trim().toLowerCase();
@@ -102,6 +105,7 @@ export async function addTeamMember(formData: FormData): Promise<ActionResult> {
     .limit(1);
 
   let userId: string;
+  let tempPassword: string | undefined;
 
   if (existingUsers.length > 0) {
     const existingUser = existingUsers[0];
@@ -131,7 +135,7 @@ export async function addTeamMember(formData: FormData): Promise<ActionResult> {
     }
   } else {
     // Create new user with MEMBER role and temp password
-    const tempPassword = crypto.randomBytes(6).toString('base64url').slice(0, 12);
+    tempPassword = crypto.randomBytes(6).toString('base64url').slice(0, 12);
     const hashedPassword = await bcrypt.hash(tempPassword, 12);
 
     const newUsers = await db
@@ -154,6 +158,17 @@ export async function addTeamMember(formData: FormData): Promise<ActionResult> {
     userId,
     isActive: true,
   });
+
+  // NTF-03: Send invite email (fire-and-forget)
+  const loginUrl = `${process.env.NEXTAUTH_URL ?? 'http://localhost:3000'}/login`;
+  const emailContent = memberInviteEmail({
+    memberName: name,
+    teamName,
+    email,
+    tempPassword,
+    loginUrl,
+  });
+  void sendEmail({ to: email, ...emailContent });
 
   return {};
 }
