@@ -142,10 +142,9 @@ export const attendance = pgTable(
       .references(() => programMembers.id, { onDelete: 'cascade' }),
     date: date('date').notNull(),
     status: varchar('status', { length: 10 }).notNull(), // PRESENT | ABSENT
-    markedBy: uuid('marked_by')
-      .notNull()
-      .references(() => users.id),
+    markedBy: uuid('marked_by').references(() => users.id),
     createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at').defaultNow(),
   },
   (table) => [
     uniqueIndex('attendance_program_member_date_idx').on(
