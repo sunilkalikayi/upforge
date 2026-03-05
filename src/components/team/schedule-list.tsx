@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Pencil, Trash2 } from 'lucide-react';
 import { EditScheduleDialog } from '@/components/team/edit-schedule-dialog';
+import { toast } from 'sonner';
 
 type ScheduleEntry = {
   id: string;
@@ -40,7 +41,7 @@ function DeleteScheduleButton({ scheduleId }: { scheduleId: string }) {
     startTransition(async () => {
       const result = await deleteScheduleEntry(scheduleId);
       if (result.error) {
-        alert(result.error);
+        toast.error(result.error);
       }
       router.refresh();
     });
@@ -50,6 +51,7 @@ function DeleteScheduleButton({ scheduleId }: { scheduleId: string }) {
     <Button
       variant="ghost"
       size="icon"
+      aria-label="Delete schedule entry"
       onClick={handleDelete}
       disabled={isPending}
       className="h-8 w-8 text-muted-foreground hover:text-destructive"

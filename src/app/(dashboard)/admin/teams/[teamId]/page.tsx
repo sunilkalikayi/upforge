@@ -84,7 +84,7 @@ export default async function AdminTeamDrilldown({
       <div className="flex items-center justify-between">
         <div>
           <div className="mb-1 flex items-center gap-2">
-            <Button variant="ghost" size="icon" asChild>
+            <Button variant="ghost" size="icon" aria-label="Back to dashboard" asChild>
               <Link href="/admin">
                 <ArrowLeft className="h-4 w-4" />
               </Link>

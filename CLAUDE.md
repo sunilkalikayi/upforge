@@ -204,6 +204,7 @@ tests/
 ├── member-dashboard.spec.ts # 10 tests: program info, today status, attendance, calendar, financial, transactions, navigation, empty state
 ├── notifications.spec.ts   # 5 tests: cron auth (401/200), fire-and-forget email safety
 ├── admin-dashboard.spec.ts # 10 tests: overview cards, teams table, drill-down, Super Admin access, access control
+├── polish.spec.ts          # 10 tests: landing page redirects (4 roles), security headers, robots.txt, sitemap.xml
 └── smoke.spec.ts           # 2 tests: app loads, redirects
 ```
 
@@ -222,7 +223,7 @@ Key patterns:
 
 ## Current Status
 
-- **Phase**: 8 — Super Admin Dashboard (COMPLETE)
+- **Phase**: 9 — Polish & Deployment (COMPLETE)
 - **Phase 1 completed**: Next.js 16 initialized, shadcn/ui, Drizzle ORM (10 tables + relations), NextAuth v5, Playwright, seed script, all 8 FRDs at v2.0, implementation plan, tech docs, renamed to UpForge
 - **Phase 2 completed**: Theme toggle, middleware, sign-up, login, logout, dashboard layout, team creation, program creation (deposit auto-calc), program settings update, team member roster, program enrollment, unenroll, holiday management, team dashboard (programs grid), **48 E2E tests**
 - **Phase 3 completed**: Attendance marking page (per program), individual toggle (Present/Absent), bulk mark all present/absent, cutoff enforcement, auto-absent at cutoff (lazy eval), holiday blocking, financial side-effects (auto-debit/credit conditional on deposit > 0), attendance history calendar (monthly grid with detail panel), Super Admin override in actions (UI deferred to Phase 8), schema migration (nullable markedBy, added updatedAt), **61 Playwright E2E tests (all passing)**
@@ -231,5 +232,5 @@ Key patterns:
 - **Phase 6 completed**: Member Dashboard — read-only per-program view with program info, today's status (present/absent/holiday/not marked), attendance stats + calendar (color-coded), financial summary (conditional on deposit > 0), transaction history, program selector (multi-program with team grouping), summary table (cross-program overview with tabs), empty state for unenrolled members, **85 Playwright E2E tests (all passing)**
 - **Phase 7 completed**: Email notifications via Resend — fire-and-forget pattern (emails never block business operations), 4 notification types: absence debit (NTF-01), deposit exhausted (NTF-02), member invite (NTF-03), weekly admin summary cron (NTF-04), graceful degradation when RESEND_API_KEY not set, post-transaction email dispatch, **92 Playwright E2E tests (all passing)**
 - **Phase 8 completed**: Super Admin Dashboard — platform overview (5 metric cards), all-teams table (sortable, with drill-down), recent activity tab (transactions + attendance), team drill-down page (programs grid with links to existing `/team/programs/*` routes), shared `getTeamForUser()` helper (refactored 8 program pages for Super Admin access), SUPER_ADMIN storageState in test setup, **101 Playwright E2E tests (100 passing, 1 pre-existing flaky)**
+- **Phase 9 completed**: Polish & Deployment — role-based landing page redirect, alert→toast migration (5 calls), loading states (5 loading.tsx + spinner), error boundaries (3 error.tsx + global-error.tsx), SEO metadata (OpenGraph, robots.ts, sitemap.ts), security headers (X-Frame-Options, X-Content-Type-Options, Referrer-Policy, X-XSS-Protection, Permissions-Policy), accessibility audit (14 icon-only buttons fixed with aria-label), input validation & security audit (completed), **108 Playwright E2E tests (all passing)**
 - **Local Supabase**: Running on custom ports (API=54331, DB=54332, Studio=54333) to avoid conflicts with other projects
-- **Next**: Phase 9 — Polish & Deployment

@@ -37,6 +37,7 @@ function RemoveHolidayButton({ holidayId }: { holidayId: string }) {
     <Button
       variant="ghost"
       size="icon"
+      aria-label="Remove holiday"
       onClick={handleRemove}
       disabled={isPending}
       className="h-8 w-8 text-muted-foreground hover:text-destructive"

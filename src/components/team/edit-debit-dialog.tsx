@@ -71,6 +71,7 @@ export function EditDebitDialog({
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Edit debit"
           className="h-8 w-8 text-muted-foreground hover:text-primary"
         >
           <Pencil className="h-4 w-4" />

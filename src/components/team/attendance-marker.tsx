@@ -16,6 +16,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { CalendarX, Lock, CheckCircle, XCircle, Users } from 'lucide-react';
 import { toRupees } from '@/lib/utils';
+import { toast } from 'sonner';
 
 type AttendanceMemberRow = {
   programMemberId: string;
@@ -60,7 +61,7 @@ export function AttendanceMarker({
     startTransition(async () => {
       const result = await markAttendance(programMemberId, status);
       if (result.error) {
-        alert(result.error);
+        toast.error(result.error);
       }
       router.refresh();
     });
@@ -70,7 +71,7 @@ export function AttendanceMarker({
     startTransition(async () => {
       const result = await bulkMarkPresent(programId);
       if (result.error) {
-        alert(result.error);
+        toast.error(result.error);
       }
       router.refresh();
     });
@@ -83,7 +84,7 @@ export function AttendanceMarker({
     startTransition(async () => {
       const result = await bulkMarkAbsent(programId);
       if (result.error) {
-        alert(result.error);
+        toast.error(result.error);
       }
       router.refresh();
     });

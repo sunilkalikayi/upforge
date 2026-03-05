@@ -110,6 +110,7 @@ export function EditScheduleDialog({ entry }: { entry: ScheduleEntry }) {
         <Button
           variant="ghost"
           size="icon"
+          aria-label="Edit schedule entry"
           className="h-8 w-8 text-muted-foreground"
         >
           <Pencil className="h-4 w-4" />
@@ -197,6 +198,7 @@ export function EditScheduleDialog({ entry }: { entry: ScheduleEntry }) {
                       type="button"
                       variant="ghost"
                       size="icon"
+                      aria-label="Remove item"
                       onClick={() => removeItem(index)}
                       disabled={isPending}
                       className="h-9 w-9 shrink-0"

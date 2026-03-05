@@ -217,6 +217,7 @@ export function AddScheduleDialog({ programId }: { programId: string }) {
                       type="button"
                       variant="ghost"
                       size="icon"
+                      aria-label="Remove item"
                       onClick={() => removeItem(index)}
                       disabled={isPending}
                       className="h-9 w-9 shrink-0"

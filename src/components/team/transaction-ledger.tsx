@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/table';
 import { Pencil, Trash2 } from 'lucide-react';
 import { EditDebitDialog } from '@/components/team/edit-debit-dialog';
+import { toast } from 'sonner';
 
 type TransactionRow = {
   id: string;
@@ -92,7 +93,7 @@ export function TransactionLedger({
     startTransition(async () => {
       const result = await deleteDebit(transactionId);
       if (result.error) {
-        alert(result.error);
+        toast.error(result.error);
       }
       router.refresh();
     });
@@ -240,6 +241,7 @@ export function TransactionLedger({
                           <Button
                             variant="ghost"
                             size="icon"
+                            aria-label="Delete debit"
                             className="h-8 w-8 text-muted-foreground hover:text-destructive"
                             onClick={() =>
                               handleDelete(txn.id, txn.amount, txn.memberName)

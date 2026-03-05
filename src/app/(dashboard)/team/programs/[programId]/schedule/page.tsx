@@ -140,7 +140,7 @@ export default async function SchedulePage({
       </div>
 
       <div className="flex items-center justify-center gap-4">
-        <Button variant="outline" size="icon" asChild>
+        <Button variant="outline" size="icon" aria-label="Previous month" asChild>
           <Link
             href={`/team/programs/${programId}/schedule?month=${prevStr}`}
           >
@@ -148,7 +148,7 @@ export default async function SchedulePage({
           </Link>
         </Button>
         <span className="min-w-[160px] text-center font-medium">{label}</span>
-        <Button variant="outline" size="icon" asChild>
+        <Button variant="outline" size="icon" aria-label="Next month" asChild>
           <Link
             href={`/team/programs/${programId}/schedule?month=${nextStr}`}
           >

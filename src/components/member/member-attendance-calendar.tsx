@@ -99,13 +99,13 @@ export function MemberAttendanceCalendar({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Button variant="outline" size="icon" onClick={prevMonth}>
+        <Button variant="outline" size="icon" aria-label="Previous month" onClick={prevMonth}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <h3 className="text-lg font-semibold">
           {MONTH_NAMES[month - 1]} {year}
         </h3>
-        <Button variant="outline" size="icon" onClick={nextMonth}>
+        <Button variant="outline" size="icon" aria-label="Next month" onClick={nextMonth}>
           <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

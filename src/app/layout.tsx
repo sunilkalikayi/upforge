@@ -15,9 +15,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'UpForge',
+  title: {
+    default: 'UpForge',
+    template: '%s | UpForge',
+  },
   description:
     'Skill-building platform with structured programs, attendance accountability, and deposit-based penalty management.',
+  openGraph: {
+    title: 'UpForge',
+    description:
+      'Skill-building platform with structured programs, attendance accountability, and deposit-based penalty management.',
+    type: 'website',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({

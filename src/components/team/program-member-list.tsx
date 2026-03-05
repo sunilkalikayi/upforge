@@ -44,6 +44,7 @@ function UnenrollButton({ programMemberId }: { programMemberId: string }) {
     <Button
       variant="ghost"
       size="icon"
+      aria-label="Unenroll member"
       onClick={handleUnenroll}
       disabled={isPending}
       className="h-8 w-8 text-muted-foreground hover:text-destructive"
