@@ -13,6 +13,8 @@ import { eq, and, gte, lte, sql } from 'drizzle-orm';
 import { getTeamForUser } from '@/lib/auth/team-access';
 import { getTodayString } from '@/lib/attendance';
 import { AttendanceCalendar } from '@/components/team/attendance-calendar';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ClipboardCheck } from 'lucide-react';
@@ -33,6 +35,9 @@ export default async function AttendanceHistoryPage({
 
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
+
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
 
   // Get program
   const programResults = await db
@@ -168,25 +173,27 @@ export default async function AttendanceHistoryPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">
-            {program.name} — Attendance History
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {totalMembers} member{totalMembers !== 1 ? 's' : ''} enrolled
-          </p>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            href={`/team/programs/${programId}/attendance`}
-            className="gap-1.5"
-          >
-            <ClipboardCheck className="h-3.5 w-3.5" />
-            Today
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Attendance History' },
+        ]}
+        title="Attendance History"
+        subtitle={`${totalMembers} member${totalMembers !== 1 ? 's' : ''} enrolled`}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={`/team/programs/${programId}/attendance`}
+              className="gap-1.5"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              Today
+            </Link>
+          </Button>
+        }
+      />
       <AttendanceCalendar
         month={month}
         year={year}

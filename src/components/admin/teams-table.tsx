@@ -61,6 +61,7 @@ export function TeamsTable({ teams }: Readonly<{ teams: Team[] }>) {
 
   return (
     <Card>
+      <div className="overflow-x-auto">
       <Table>
         <TableHeader>
           <TableRow>
@@ -74,7 +75,7 @@ export function TeamsTable({ teams }: Readonly<{ teams: Team[] }>) {
                 <ArrowUpDown className="h-3 w-3" />
               </button>
             </TableHead>
-            <TableHead>
+            <TableHead className="hidden sm:table-cell">
               <button
                 type="button"
                 className="flex items-center gap-1"
@@ -118,7 +119,7 @@ export function TeamsTable({ teams }: Readonly<{ teams: Team[] }>) {
                   {team.name}
                 </Link>
               </TableCell>
-              <TableCell className="text-muted-foreground">
+              <TableCell className="hidden sm:table-cell text-muted-foreground">
                 {team.adminName}
               </TableCell>
               <TableCell>{team.programCount}</TableCell>
@@ -134,6 +135,7 @@ export function TeamsTable({ teams }: Readonly<{ teams: Team[] }>) {
           ))}
         </TableBody>
       </Table>
+      </div>
     </Card>
   );
 }

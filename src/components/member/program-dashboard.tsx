@@ -82,7 +82,7 @@ export async function MemberProgramDashboard({
             <div className="flex items-center gap-2">
               <Badge
                 variant="secondary"
-                className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                className="bg-success/10 text-success"
               >
                 Present
               </Badge>
@@ -99,7 +99,7 @@ export async function MemberProgramDashboard({
                 </span>
               </div>
               {paymentActive && (
-                <p className="text-sm text-red-600 dark:text-red-400">
+                <p className="text-sm text-destructive">
                   {toRupees(enrollment.penaltyAmount)} has been deducted from
                   your deposit.
                 </p>
@@ -187,7 +187,7 @@ export async function MemberProgramDashboard({
               <CardTitle
                 className={`text-xl ${
                   enrollment.currentBalance < 0
-                    ? 'text-red-600 dark:text-red-400'
+                    ? 'text-destructive'
                     : ''
                 }`}
               >

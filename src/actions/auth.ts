@@ -15,6 +15,10 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
   const email = (formData.get('email') as string)?.trim().toLowerCase();
   const password = formData.get('password') as string;
   const confirmPassword = formData.get('confirmPassword') as string;
+  const roleParam = (formData.get('role') as string)?.trim();
+
+  // Only allow TEAM_ADMIN or MEMBER roles via signup
+  const role = roleParam === 'MEMBER' ? 'MEMBER' : 'TEAM_ADMIN';
 
   // Validation
   if (!name || name.length < 2 || name.length > 100) {
@@ -51,7 +55,7 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
     name,
     email,
     password: hashedPassword,
-    role: 'TEAM_ADMIN',
+    role,
   });
 
   // Auto-login

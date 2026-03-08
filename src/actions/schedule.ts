@@ -3,12 +3,12 @@
 import { auth } from '@/lib/auth/config';
 import { db } from '@/lib/db';
 import {
-  teams,
   programs,
   schedules,
   scheduleItems,
 } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
+import { verifyProgramOwnership } from '@/lib/auth/verify-ownership';
 
 type ActionResult = {
   error?: string;
@@ -17,16 +17,6 @@ type ActionResult = {
 type ItemInput = {
   title: string;
 };
-
-/** Helper to get admin's team ID */
-async function getAdminTeamId(userId: string): Promise<string | null> {
-  const userTeams = await db
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.adminId, userId))
-    .limit(1);
-  return userTeams.length > 0 ? userTeams[0].id : null;
-}
 
 /** Verify program belongs to a team */
 async function verifyProgram(programId: string, teamId: string) {
@@ -59,9 +49,9 @@ export async function addScheduleEntry(
     return { error: 'You must be logged in.' };
   }
 
-  const user = session.user as { id: string };
-  const teamId = await getAdminTeamId(user.id);
-  if (!teamId) return { error: 'Team not found.' };
+  const user = session.user as { id: string; role: string };
+  const teamId = await verifyProgramOwnership(user.id, user.role, programId);
+  if (!teamId) return { error: 'Program not found.' };
 
   const program = await verifyProgram(programId, teamId);
   if (!program) return { error: 'Program not found.' };
@@ -131,24 +121,24 @@ export async function updateScheduleEntry(
     return { error: 'You must be logged in.' };
   }
 
-  const user = session.user as { id: string };
-  const teamId = await getAdminTeamId(user.id);
-  if (!teamId) return { error: 'Team not found.' };
+  const user = session.user as { id: string; role: string };
 
-  // Verify schedule belongs to team's program
+  // Find schedule and verify ownership via its program
   const schedule = await db
     .select({
       id: schedules.id,
       programId: schedules.programId,
     })
     .from(schedules)
-    .innerJoin(programs, eq(schedules.programId, programs.id))
-    .where(and(eq(schedules.id, scheduleId), eq(programs.teamId, teamId)))
+    .where(eq(schedules.id, scheduleId))
     .limit(1);
 
   if (schedule.length === 0) {
     return { error: 'Schedule entry not found.' };
   }
+
+  const teamId = await verifyProgramOwnership(user.id, user.role, schedule[0].programId);
+  if (!teamId) return { error: 'Not authorized.' };
 
   // Validate title
   const titleError = validateTitle(title);
@@ -206,21 +196,21 @@ export async function deleteScheduleEntry(
     return { error: 'You must be logged in.' };
   }
 
-  const user = session.user as { id: string };
-  const teamId = await getAdminTeamId(user.id);
-  if (!teamId) return { error: 'Team not found.' };
+  const user = session.user as { id: string; role: string };
 
-  // Verify schedule belongs to team's program
+  // Find schedule and verify ownership via its program
   const schedule = await db
-    .select({ id: schedules.id })
+    .select({ id: schedules.id, programId: schedules.programId })
     .from(schedules)
-    .innerJoin(programs, eq(schedules.programId, programs.id))
-    .where(and(eq(schedules.id, scheduleId), eq(programs.teamId, teamId)))
+    .where(eq(schedules.id, scheduleId))
     .limit(1);
 
   if (schedule.length === 0) {
     return { error: 'Schedule entry not found.' };
   }
+
+  const teamId = await verifyProgramOwnership(user.id, user.role, schedule[0].programId);
+  if (!teamId) return { error: 'Not authorized.' };
 
   await db.delete(schedules).where(eq(schedules.id, scheduleId));
 

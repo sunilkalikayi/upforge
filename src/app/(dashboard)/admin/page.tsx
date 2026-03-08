@@ -67,7 +67,7 @@ export default async function AdminDashboard() {
     <div className="space-y-6">
       <h2 className="text-2xl font-bold">Platform Overview</h2>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {overviewCards.map((card) => (
           <Card key={card.label}>
             <CardHeader className="pb-2">

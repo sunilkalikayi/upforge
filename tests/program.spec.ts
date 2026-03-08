@@ -1,30 +1,37 @@
 import { test, expect } from '@playwright/test';
-import { getProgramId } from './helpers/db';
+import { getProgramId, getTeamId } from './helpers/db';
 import { ADMIN_TEAM_NAME } from './helpers/constants';
 
 // Uses TEAM_ADMIN storageState (set by setup project via config)
 
 const PROGRAM_NAME = 'E2E Program Alpha';
+let teamId: string;
+
+test.beforeAll(async () => {
+  const id = await getTeamId(ADMIN_TEAM_NAME);
+  if (!id) throw new Error('Team not found for program tests');
+  teamId = id;
+});
 
 test.describe('Program Creation', () => {
   test('create program with valid data redirects to /team', async ({
     page,
   }) => {
-    await page.goto('/team/programs/create');
+    await page.goto(`/team/${teamId}/programs/create`);
     await page.locator('#name').fill(PROGRAM_NAME);
     await page.locator('#penaltyAmount').clear();
     await page.locator('#penaltyAmount').fill('100');
     await page.locator('#courseDuration').clear();
     await page.locator('#courseDuration').fill('1');
     await page.locator('button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname === '/team', {
+    await page.waitForURL((url) => url.pathname === `/team/${teamId}`, {
       timeout: 10000,
     });
     await expect(page.getByText(PROGRAM_NAME)).toBeVisible();
   });
 
   test('deposit auto-calculates for MONTHS', async ({ page }) => {
-    await page.goto('/team/programs/create');
+    await page.goto(`/team/${teamId}/programs/create`);
     await page.locator('#penaltyAmount').clear();
     await page.locator('#penaltyAmount').fill('100');
     await page.locator('#courseDuration').clear();
@@ -37,7 +44,7 @@ test.describe('Program Creation', () => {
   });
 
   test('deposit auto-calculates for WEEKS', async ({ page }) => {
-    await page.goto('/team/programs/create');
+    await page.goto(`/team/${teamId}/programs/create`);
     await page.locator('#penaltyAmount').clear();
     await page.locator('#penaltyAmount').fill('50');
     await page.locator('#courseDuration').clear();
@@ -54,7 +61,7 @@ test.describe('Program Creation', () => {
   });
 
   test('deposit auto-calculates for DAYS', async ({ page }) => {
-    await page.goto('/team/programs/create');
+    await page.goto(`/team/${teamId}/programs/create`);
     await page.locator('#penaltyAmount').clear();
     await page.locator('#penaltyAmount').fill('200');
     await page.locator('#courseDuration').clear();
@@ -71,7 +78,7 @@ test.describe('Program Creation', () => {
   });
 
   test('duplicate program name shows error', async ({ page }) => {
-    await page.goto('/team/programs/create');
+    await page.goto(`/team/${teamId}/programs/create`);
     await page.locator('#name').fill(PROGRAM_NAME);
     await page.locator('#penaltyAmount').clear();
     await page.locator('#penaltyAmount').fill('100');

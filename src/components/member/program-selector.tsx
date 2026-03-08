@@ -39,7 +39,7 @@ export function ProgramSelector({
       value={selectedProgramId}
       onValueChange={(value) => router.push(`/member?program=${value}`)}
     >
-      <SelectTrigger className="w-[280px]">
+      <SelectTrigger className="w-full sm:w-[280px]">
         <SelectValue placeholder="Select program" />
       </SelectTrigger>
       <SelectContent>

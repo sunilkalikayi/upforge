@@ -51,26 +51,22 @@ test.describe('TEAM_ADMIN role restrictions', () => {
     expect(page.url()).toContain('/team');
   });
 
-  test('cannot access /member', async ({ page }) => {
+  test('can access /member', async ({ page }) => {
     await loginViaUI(page, ADMIN_EMAIL, TEST_PASSWORD);
 
     await page.goto('/member');
-    await page.waitForURL((url) => url.pathname.startsWith('/team'), {
-      timeout: 5000,
-    });
-    expect(page.url()).toContain('/team');
+    // TEAM_ADMIN can now access /member
+    expect(page.url()).toContain('/member');
   });
 });
 
 test.describe('MEMBER role restrictions', () => {
-  test('cannot access /team', async ({ page }) => {
+  test('can access /team', async ({ page }) => {
     await loginViaUI(page, MEMBER_EMAIL, TEST_PASSWORD);
 
     await page.goto('/team');
-    await page.waitForURL((url) => url.pathname.startsWith('/member'), {
-      timeout: 5000,
-    });
-    expect(page.url()).toContain('/member');
+    // MEMBER can now access /team (team listing page)
+    expect(page.url()).toContain('/team');
   });
 
   test('cannot access /admin', async ({ page }) => {

@@ -32,16 +32,22 @@ function calculateMinDeposit(
   duration: number,
   unit: string,
 ): number {
+  let totalDays: number;
   switch (unit) {
     case 'DAYS':
-      return penaltyRupees * duration;
+      totalDays = duration;
+      break;
     case 'WEEKS':
-      return penaltyRupees * duration * 7;
+      totalDays = duration * 7;
+      break;
     case 'MONTHS':
-      return penaltyRupees * duration * 31;
+      totalDays = duration * 31;
+      break;
     default:
       return 0;
   }
+  const effectiveDays = totalDays < 31 ? totalDays : 31;
+  return penaltyRupees * effectiveDays;
 }
 
 export function ProgramSettingsForm({ program }: { program: ProgramSettings }) {
@@ -110,7 +116,7 @@ export function ProgramSettingsForm({ program }: { program: ProgramSettings }) {
             </div>
           )}
           {success && (
-            <div className="rounded-md bg-green-500/10 p-3 text-sm text-green-700 dark:text-green-400">
+            <div className="rounded-md bg-success/10 p-3 text-sm text-success">
               Settings updated successfully.
             </div>
           )}
@@ -142,24 +148,6 @@ export function ProgramSettingsForm({ program }: { program: ProgramSettings }) {
             </div>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="depositAmount">Deposit Amount (₹)</Label>
-            <Input
-              id="depositAmount"
-              name="depositAmount"
-              type="number"
-              min="0"
-              step="1"
-              value={depositAmount}
-              onChange={(e) => setDepositAmount(e.target.value)}
-              disabled={isPending}
-            />
-            <p className="text-xs text-muted-foreground">
-              Recalculated minimum: ₹{calculatedMin.toLocaleString('en-IN')}.
-              Set to ₹0 to disable payments.
-            </p>
-          </div>
-
           <div className="flex items-center justify-between rounded-md border p-3">
             <Label htmlFor="saturdayHoliday" className="font-normal">
               Saturday is a holiday
@@ -182,6 +170,24 @@ export function ProgramSettingsForm({ program }: { program: ProgramSettings }) {
               onCheckedChange={setSundayHoliday}
               disabled={isPending}
             />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="depositAmount">Deposit Amount (₹)</Label>
+            <Input
+              id="depositAmount"
+              name="depositAmount"
+              type="number"
+              min="0"
+              step="1"
+              value={depositAmount}
+              onChange={(e) => setDepositAmount(e.target.value)}
+              disabled={isPending}
+            />
+            <p className="text-xs text-muted-foreground">
+              Recalculated minimum: ₹{calculatedMin.toLocaleString('en-IN')}
+              (capped at 1 month). Set to ₹0 to disable payments.
+            </p>
           </div>
 
           <Button type="submit" className="w-full" disabled={isPending}>

@@ -64,7 +64,9 @@ export async function signupViaUI(
   await page.locator('button[type="submit"]').click();
 }
 
-/** Set up dialog auto-accept for native confirm() dialogs */
-export function autoAcceptDialogs(page: Page) {
-  page.on('dialog', (dialog) => dialog.accept());
+/** Accept the currently-open ConfirmDialog (AlertDialog) by clicking its confirm button */
+export async function acceptConfirmDialog(page: Page) {
+  const dialog = page.getByRole('alertdialog');
+  await dialog.waitFor({ state: 'visible', timeout: 5000 });
+  await dialog.getByRole('button', { name: /confirm|remove|unenroll|delete|mark all absent/i }).click();
 }

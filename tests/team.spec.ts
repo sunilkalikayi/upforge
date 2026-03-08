@@ -23,8 +23,8 @@ test.describe('Team Creation', () => {
     page,
   }) => {
     await signupViaUI(page, 'Team Admin 1', ADMIN1_EMAIL, TEST_PASSWORD);
-    // Signup calls router.push('/team') on success
-    await page.waitForURL('**/team/**', { timeout: 15000 });
+    // Signup calls router.push('/team') on success — lands on team listing page
+    await page.waitForURL('**/team**', { timeout: 15000 });
     expect(page.url()).toContain('/team');
   });
 
@@ -48,7 +48,7 @@ test.describe('Team Creation', () => {
     page,
   }) => {
     await signupViaUI(page, 'Team Admin 2', ADMIN2_EMAIL, TEST_PASSWORD);
-    await page.waitForURL('**/team/**', { timeout: 15000 });
+    await page.waitForURL('**/team**', { timeout: 15000 });
     await page.goto('/team/create');
 
     const nameInput = page.locator('#name');
@@ -68,15 +68,15 @@ test.describe('Team Creation', () => {
     ).toBeVisible({ timeout: 10000 });
   });
 
-  test('admin with team visiting /team/create is redirected to /team', async ({
+  test('admin with team can still access /team/create', async ({
     page,
   }) => {
     await loginViaUI(page, ADMIN1_EMAIL, TEST_PASSWORD);
-    // Admin1 already has a team. The /team/create page does a server-side
-    // redirect('/team') if user already has a team.
+    // Admin1 already has a team. /team/create is still accessible for creating more teams.
     await page.goto('/team/create');
 
-    // Should end up at /team with team name visible
-    await expect(page.getByText(TEAM_NAME)).toBeVisible({ timeout: 10000 });
+    // Should stay on /team/create and show the create form
+    expect(page.url()).toContain('/team/create');
+    await expect(page.getByText('Create your team')).toBeVisible({ timeout: 10000 });
   });
 });

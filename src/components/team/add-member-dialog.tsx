@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Plus } from 'lucide-react';
 
-export function AddMemberDialog() {
+export function AddMemberDialog({ teamId }: Readonly<{ teamId: string }>) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -56,6 +56,7 @@ export function AddMemberDialog() {
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4">
+          <input type="hidden" name="teamId" value={teamId} />
           {error && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
               {error}

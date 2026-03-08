@@ -21,21 +21,6 @@ export async function createTeam(formData: FormData): Promise<ActionResult> {
 
   const user = session.user as { id: string; role: string };
 
-  if (user.role !== 'TEAM_ADMIN' && user.role !== 'SUPER_ADMIN') {
-    return { error: 'Only Team Admins can create teams.' };
-  }
-
-  // TEAM-R02: One team per admin
-  const existingTeams = await db
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.adminId, user.id))
-    .limit(1);
-
-  if (existingTeams.length > 0) {
-    return { error: 'You already have a team.' };
-  }
-
   const name = (formData.get('name') as string)?.trim();
 
   // Validation: 2-100 characters
@@ -70,19 +55,23 @@ export async function addTeamMember(formData: FormData): Promise<ActionResult> {
 
   const adminUser = session.user as { id: string; role: string };
 
-  // Get admin's team
-  const userTeams = await db
-    .select({ id: teams.id, name: teams.name })
-    .from(teams)
-    .where(eq(teams.adminId, adminUser.id))
-    .limit(1);
-
-  if (userTeams.length === 0) {
-    return { error: 'You must create a team first.' };
+  const teamId = (formData.get('teamId') as string)?.trim();
+  if (!teamId) {
+    return { error: 'Team is required.' };
   }
 
-  const teamId = userTeams[0].id;
-  const teamName = userTeams[0].name;
+  // Verify user owns this team (or is SUPER_ADMIN)
+  const teamResult = await db
+    .select({ id: teams.id, name: teams.name, adminId: teams.adminId })
+    .from(teams)
+    .where(eq(teams.id, teamId))
+    .limit(1);
+
+  if (teamResult.length === 0 || (adminUser.role !== 'SUPER_ADMIN' && teamResult[0].adminId !== adminUser.id)) {
+    return { error: 'Team not found.' };
+  }
+
+  const teamName = teamResult[0].name;
 
   const name = (formData.get('name') as string)?.trim();
   const email = (formData.get('email') as string)?.trim().toLowerCase();
@@ -182,29 +171,15 @@ export async function removeTeamMember(
     return { error: 'You must be logged in.' };
   }
 
-  const adminUser = session.user as { id: string };
+  const adminUser = session.user as { id: string; role: string };
 
-  // Get admin's team
-  const userTeams = await db
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.adminId, adminUser.id))
-    .limit(1);
-
-  if (userTeams.length === 0) {
-    return { error: 'Team not found.' };
-  }
-
-  const teamId = userTeams[0].id;
-
-  // Verify team member belongs to admin's team
+  // Find the team member and verify user owns the team
   const member = await db
-    .select({ id: teamMembers.id })
+    .select({ id: teamMembers.id, teamId: teamMembers.teamId })
     .from(teamMembers)
     .where(
       and(
         eq(teamMembers.id, teamMemberId),
-        eq(teamMembers.teamId, teamId),
         eq(teamMembers.isActive, true),
       ),
     )
@@ -212,6 +187,19 @@ export async function removeTeamMember(
 
   if (member.length === 0) {
     return { error: 'Member not found.' };
+  }
+
+  // Verify ownership
+  if (adminUser.role !== 'SUPER_ADMIN') {
+    const teamResult = await db
+      .select({ adminId: teams.adminId })
+      .from(teams)
+      .where(eq(teams.id, member[0].teamId))
+      .limit(1);
+
+    if (teamResult.length === 0 || teamResult[0].adminId !== adminUser.id) {
+      return { error: 'Not authorized.' };
+    }
   }
 
   // Soft-delete team member

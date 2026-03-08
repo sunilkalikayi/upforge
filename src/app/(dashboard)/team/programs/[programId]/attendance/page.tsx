@@ -13,6 +13,8 @@ import { getTeamForUser } from '@/lib/auth/team-access';
 import { getTodayString, isBeforeCutoff, checkHolidayStatus } from '@/lib/attendance';
 import { autoMarkAbsent } from '@/actions/attendance';
 import { AttendanceMarker } from '@/components/team/attendance-marker';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { History } from 'lucide-react';
@@ -30,6 +32,9 @@ export default async function AttendancePage({
 
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
+
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
 
   // Get program
   const programResults = await db
@@ -98,23 +103,27 @@ export default async function AttendancePage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{program.name} — Attendance</h2>
-          <p className="text-sm text-muted-foreground">
-            {today} &middot; Cutoff {program.cutoffTime}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            href={`/team/programs/${programId}/attendance/history`}
-            className="gap-1.5"
-          >
-            <History className="h-3.5 w-3.5" />
-            History
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Attendance' },
+        ]}
+        title="Attendance"
+        subtitle={`${today} · Cutoff ${program.cutoffTime}`}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={`/team/programs/${programId}/attendance/history`}
+              className="gap-1.5"
+            >
+              <History className="h-3.5 w-3.5" />
+              History
+            </Link>
+          </Button>
+        }
+      />
       <AttendanceMarker
         members={memberRows}
         programId={programId}

@@ -6,14 +6,17 @@ import {
   ADMIN_TEAM_NAME,
   ADMIN_PROGRAM_NAME,
 } from './helpers/constants';
-import { cleanupByEmailPrefix, getProgramId } from './helpers/db';
-import { autoAcceptDialogs } from './helpers/auth';
+import { cleanupByEmailPrefix, getProgramId, getTeamId } from './helpers/db';
 
 const NTF_MEMBER_NAME = 'E2E Ntf Member';
 const NTF_MEMBER_EMAIL = `${NOTIFICATION_PREFIX}member@test.com`;
+let teamId: string;
 
 test.beforeAll(async () => {
   await cleanupByEmailPrefix(NOTIFICATION_PREFIX);
+  const tid = await getTeamId(ADMIN_TEAM_NAME);
+  if (!tid) throw new Error('Team not found for notification tests');
+  teamId = tid;
 });
 
 test.afterAll(async () => {
@@ -52,8 +55,7 @@ test.describe('Fire-and-Forget Email Safety', () => {
   test('adding a team member completes without email error', async ({
     page,
   }) => {
-    autoAcceptDialogs(page);
-    await page.goto('/team/members');
+    await page.goto(`/team/${teamId}/members`);
 
     await page.getByRole('button', { name: 'Add Member' }).click();
     await page.locator('#member-name').fill(NTF_MEMBER_NAME);
@@ -69,8 +71,6 @@ test.describe('Fire-and-Forget Email Safety', () => {
   test('marking attendance completes without email error', async ({
     page,
   }) => {
-    autoAcceptDialogs(page);
-
     // Enroll the notification member in the program first
     const programId = await getProgramId(
       ADMIN_TEAM_NAME,

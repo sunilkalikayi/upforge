@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { BanknoteIcon, Wallet } from 'lucide-react';
 import { TransactionLedger } from '@/components/team/transaction-ledger';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 
 export default async function LedgerPage({
   params,
@@ -40,6 +42,9 @@ export default async function LedgerPage({
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(isSuperAdmin ? '/admin' : '/team/create');
 
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
+
   // Get program
   const programResults = await db
     .select({
@@ -59,7 +64,15 @@ export default async function LedgerPage({
   if (program.depositAmount === 0) {
     return (
       <div className="space-y-4">
-        <h2 className="text-2xl font-bold">{program.name} — Ledger</h2>
+        <PageHeader
+          breadcrumbs={[
+            { label: 'My Teams', href: '/team' },
+            { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+            { label: ctx.programName },
+            { label: 'Transaction Ledger' },
+          ]}
+          title="Transaction Ledger"
+        />
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <BanknoteIcon className="mb-4 h-12 w-12 text-muted-foreground" />
@@ -137,25 +150,27 @@ export default async function LedgerPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">
-            {program.name} — Transaction Ledger
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {txns.length} transaction{txns.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            href={`/team/programs/${programId}/deposits`}
-            className="gap-1.5"
-          >
-            <Wallet className="h-3.5 w-3.5" />
-            Deposits
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Transaction Ledger' },
+        ]}
+        title="Transaction Ledger"
+        subtitle={`${txns.length} transaction${txns.length !== 1 ? 's' : ''}`}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={`/team/programs/${programId}/deposits`}
+              className="gap-1.5"
+            >
+              <Wallet className="h-3.5 w-3.5" />
+              Deposits
+            </Link>
+          </Button>
+        }
+      />
       <TransactionLedger
         transactions={txns}
         memberOptions={memberOptions}

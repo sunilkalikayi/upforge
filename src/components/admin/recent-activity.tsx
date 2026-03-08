@@ -53,16 +53,17 @@ export function RecentActivity({
           </Card>
         ) : (
           <Card>
+            <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead>Team</TableHead>
+                  <TableHead className="hidden sm:table-cell">Team</TableHead>
                   <TableHead>Program</TableHead>
                   <TableHead>Member</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Balance</TableHead>
+                  <TableHead className="hidden sm:table-cell">Balance</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -71,7 +72,7 @@ export function RecentActivity({
                     <TableCell className="text-muted-foreground">
                       {tx.date}
                     </TableCell>
-                    <TableCell>{tx.teamName}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{tx.teamName}</TableCell>
                     <TableCell>{tx.programName}</TableCell>
                     <TableCell>{tx.memberName}</TableCell>
                     <TableCell>
@@ -87,17 +88,18 @@ export function RecentActivity({
                       className={
                         tx.type === 'DEBIT'
                           ? 'text-destructive'
-                          : 'text-green-600'
+                          : 'text-success'
                       }
                     >
                       {tx.type === 'DEBIT' ? '-' : '+'}
                       {toRupees(tx.amount)}
                     </TableCell>
-                    <TableCell>{toRupees(tx.balanceAfter)}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{toRupees(tx.balanceAfter)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+            </div>
           </Card>
         )}
       </div>
@@ -114,11 +116,12 @@ export function RecentActivity({
           </Card>
         ) : (
           <Card>
+            <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Team</TableHead>
+                  <TableHead className="hidden sm:table-cell">Date</TableHead>
+                  <TableHead className="hidden sm:table-cell">Team</TableHead>
                   <TableHead>Program</TableHead>
                   <TableHead>Member</TableHead>
                   <TableHead>Status</TableHead>
@@ -127,10 +130,10 @@ export function RecentActivity({
               <TableBody>
                 {attendanceRecords.map((record) => (
                   <TableRow key={record.id}>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="hidden sm:table-cell text-muted-foreground">
                       {record.date}
                     </TableCell>
-                    <TableCell>{record.teamName}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{record.teamName}</TableCell>
                     <TableCell>{record.programName}</TableCell>
                     <TableCell>{record.memberName}</TableCell>
                     <TableCell>
@@ -148,6 +151,7 @@ export function RecentActivity({
                 ))}
               </TableBody>
             </Table>
+            </div>
           </Card>
         )}
       </div>

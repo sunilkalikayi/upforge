@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { signUp } from '@/actions/auth';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,10 @@ export function SignUpForm() {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const callbackUrl = searchParams.get('callbackUrl');
+  const role = searchParams.get('role');
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -26,12 +30,16 @@ export function SignUpForm() {
 
     const formData = new FormData(e.currentTarget);
 
+    if (role) {
+      formData.set('role', role);
+    }
+
     startTransition(async () => {
       const result = await signUp(formData);
       if (result.error) {
         setError(result.error);
       } else {
-        router.push('/team');
+        router.push(callbackUrl || '/team');
       }
     });
   }
@@ -110,7 +118,10 @@ export function SignUpForm() {
 
           <p className="text-center text-sm text-muted-foreground">
             Already have an account?{' '}
-            <Link href="/login" className="text-primary underline-offset-4 hover:underline">
+            <Link
+              href={callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : '/login'}
+              className="text-primary underline-offset-4 hover:underline"
+            >
               Log in
             </Link>
           </p>

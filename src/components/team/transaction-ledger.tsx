@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { deleteDebit } from '@/actions/deposits';
 import { toRupees } from '@/lib/utils';
@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/table';
 import { Pencil, Trash2 } from 'lucide-react';
 import { EditDebitDialog } from '@/components/team/edit-debit-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { toast } from 'sonner';
 
 type TransactionRow = {
@@ -67,6 +68,11 @@ export function TransactionLedger({
 }: TransactionLedgerProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    amount: number;
+    memberName: string;
+  } | null>(null);
 
   function applyFilter(key: string, value: string) {
     const params = new URLSearchParams();
@@ -81,20 +87,15 @@ export function TransactionLedger({
     );
   }
 
-  function handleDelete(transactionId: string, amount: number, memberName: string) {
-    if (
-      !confirm(
-        `Delete this debit and restore ${toRupees(amount)} to ${memberName}'s balance?`,
-      )
-    ) {
-      return;
-    }
+  function handleDelete() {
+    if (!deleteTarget) return;
 
     startTransition(async () => {
-      const result = await deleteDebit(transactionId);
+      const result = await deleteDebit(deleteTarget.id);
       if (result.error) {
         toast.error(result.error);
       }
+      setDeleteTarget(null);
       router.refresh();
     });
   }
@@ -172,6 +173,7 @@ export function TransactionLedger({
         </Card>
       ) : (
         <Card>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
@@ -179,9 +181,9 @@ export function TransactionLedger({
                 <TableHead>Member</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Amount</TableHead>
-                <TableHead>Balance After</TableHead>
-                <TableHead>Description</TableHead>
-                {isSuperAdmin && <TableHead className="w-20" />}
+                <TableHead className="hidden sm:table-cell">Balance After</TableHead>
+                <TableHead className="hidden sm:table-cell">Description</TableHead>
+                {isSuperAdmin && <TableHead className="hidden sm:table-cell w-20" />}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -199,7 +201,7 @@ export function TransactionLedger({
                     ) : (
                       <Badge
                         variant="secondary"
-                        className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                        className="bg-success/10 text-success"
                       >
                         Credit
                       </Badge>
@@ -209,13 +211,13 @@ export function TransactionLedger({
                     className={
                       txn.type === 'DEBIT'
                         ? 'text-destructive font-medium'
-                        : 'text-green-600 font-medium'
+                        : 'text-success font-medium'
                     }
                   >
                     {txn.type === 'DEBIT' ? '−' : '+'}
                     {toRupees(txn.amount)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <span
                       className={
                         txn.balanceAfter < 0
@@ -226,11 +228,11 @@ export function TransactionLedger({
                       {toRupees(txn.balanceAfter)}
                     </span>
                   </TableCell>
-                  <TableCell className="max-w-[200px] truncate text-muted-foreground">
+                  <TableCell className="hidden sm:table-cell max-w-[200px] truncate text-muted-foreground">
                     {txn.description || '—'}
                   </TableCell>
                   {isSuperAdmin && (
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       {txn.type === 'DEBIT' && (
                         <div className="flex gap-1">
                           <EditDebitDialog
@@ -244,7 +246,7 @@ export function TransactionLedger({
                             aria-label="Delete debit"
                             className="h-8 w-8 text-muted-foreground hover:text-destructive"
                             onClick={() =>
-                              handleDelete(txn.id, txn.amount, txn.memberName)
+                              setDeleteTarget({ id: txn.id, amount: txn.amount, memberName: txn.memberName })
                             }
                             disabled={isPending}
                           >
@@ -258,8 +260,23 @@ export function TransactionLedger({
               ))}
             </TableBody>
           </Table>
+          </div>
         </Card>
       )}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        title="Delete Debit"
+        description={
+          deleteTarget
+            ? `Delete this debit and restore ${toRupees(deleteTarget.amount)} to ${deleteTarget.memberName}'s balance?`
+            : ''
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        isPending={isPending}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

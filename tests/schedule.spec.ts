@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { getProgramId, cleanupSchedules } from './helpers/db';
-import { autoAcceptDialogs } from './helpers/auth';
+import { getProgramId, getTeamId, cleanupSchedules } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/auth';
 import { ADMIN_TEAM_NAME, ADMIN_PROGRAM_NAME } from './helpers/constants';
 
 // Uses TEAM_ADMIN storageState (set by setup project via config)
 
 let programId: string;
+let teamId: string;
 
 /** Build a YYYY-MM string N months from now */
 function futureMonth(n: number) {
@@ -28,6 +29,9 @@ test.beforeAll(async () => {
   const id = await getProgramId(ADMIN_TEAM_NAME, ADMIN_PROGRAM_NAME);
   if (!id) throw new Error('Program not found for schedule tests');
   programId = id;
+  const tid = await getTeamId(ADMIN_TEAM_NAME);
+  if (!tid) throw new Error('Team not found for schedule tests');
+  teamId = tid;
   await cleanupSchedules(programId);
 });
 
@@ -188,8 +192,6 @@ test.describe('Schedule Management', () => {
   });
 
   test('delete entry with confirmation', async ({ page }) => {
-    autoAcceptDialogs(page);
-
     await page.goto(scheduleUrl(1));
     await expect(page.getByText('Updated Title Entry')).toBeVisible();
 
@@ -198,6 +200,9 @@ test.describe('Schedule Management', () => {
       hasText: 'Updated Title Entry',
     });
     await card.locator('[data-slot="card-header"] button').nth(1).click();
+
+    // Accept the confirmation dialog
+    await acceptConfirmDialog(page);
 
     // Wait for entry to disappear
     await expect(page.getByText('Updated Title Entry')).not.toBeVisible({
@@ -239,11 +244,17 @@ test.describe('Schedule Management', () => {
   });
 
   test('dashboard shows schedule link', async ({ page }) => {
-    await page.goto('/team');
+    await page.goto(`/team/${teamId}`);
 
-    const scheduleLink = page.getByRole('link', { name: /schedule/i }).first();
+    // Schedule is now inside the DropdownMenu on the program card
+    const card = page.locator('[data-slot="card"]').filter({
+      hasText: ADMIN_PROGRAM_NAME,
+    });
+    await card.getByRole('button', { name: 'More actions' }).click();
+
+    // Click Schedule in the dropdown menu
+    const scheduleLink = page.getByRole('menuitem', { name: /schedule/i });
     await expect(scheduleLink).toBeVisible();
-
     await scheduleLink.click();
     await expect(page).toHaveURL(/\/team\/programs\/.*\/schedule/);
   });

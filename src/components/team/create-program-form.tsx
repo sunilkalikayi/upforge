@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { createProgram } from '@/actions/program';
+import { createProgram, createStandaloneProgram } from '@/actions/program';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,19 +27,25 @@ function calculateMinDeposit(
   duration: number,
   unit: string,
 ): number {
+  let totalDays: number;
   switch (unit) {
     case 'DAYS':
-      return penaltyRupees * duration;
+      totalDays = duration;
+      break;
     case 'WEEKS':
-      return penaltyRupees * duration * 7;
+      totalDays = duration * 7;
+      break;
     case 'MONTHS':
-      return penaltyRupees * duration * 31;
+      totalDays = duration * 31;
+      break;
     default:
       return 0;
   }
+  const effectiveDays = totalDays < 31 ? totalDays : 31;
+  return penaltyRupees * effectiveDays;
 }
 
-export function CreateProgramForm() {
+export function CreateProgramForm({ teamId }: Readonly<{ teamId?: string }>) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
@@ -67,11 +73,20 @@ export function CreateProgramForm() {
     formData.set('sundayHoliday', String(sundayHoliday));
 
     startTransition(async () => {
-      const result = await createProgram(formData);
-      if (result.error) {
-        setError(result.error);
+      if (teamId) {
+        const result = await createProgram(formData);
+        if (result.error) {
+          setError(result.error);
+        } else {
+          router.push(`/team/${teamId}`);
+        }
       } else {
-        router.push('/team');
+        const result = await createStandaloneProgram(formData);
+        if (result.error) {
+          setError(result.error);
+        } else {
+          router.push('/programs');
+        }
       }
     });
   }
@@ -89,6 +104,7 @@ export function CreateProgramForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
+          {teamId && <input type="hidden" name="teamId" value={teamId} />}
           {error && (
             <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
               {error}
@@ -171,26 +187,6 @@ export function CreateProgramForm() {
             </div>
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="depositAmount">Deposit Amount (₹)</Label>
-            <Input
-              id="depositAmount"
-              name="depositAmount"
-              type="number"
-              min="0"
-              step="1"
-              placeholder={`Min: ₹${calculatedMin.toLocaleString('en-IN')} (or ₹0 to disable)`}
-              value={depositValue}
-              onChange={(e) => setDepositAmount(e.target.value)}
-              disabled={isPending}
-            />
-            <p className="text-xs text-muted-foreground">
-              Auto-calculated minimum: ₹{calculatedMin.toLocaleString('en-IN')}.
-              Set to ₹0 to disable the payment system. Leave empty to use the
-              minimum.
-            </p>
-          </div>
-
           <div className="flex items-center justify-between rounded-md border p-3">
             <Label htmlFor="saturdayHoliday" className="font-normal">
               Saturday is a holiday
@@ -213,6 +209,26 @@ export function CreateProgramForm() {
               onCheckedChange={setSundayHoliday}
               disabled={isPending}
             />
+          </div>
+
+          <div className="grid gap-2">
+            <Label htmlFor="depositAmount">Deposit Amount (₹)</Label>
+            <Input
+              id="depositAmount"
+              name="depositAmount"
+              type="number"
+              min="0"
+              step="1"
+              placeholder={`Min: ₹${calculatedMin.toLocaleString('en-IN')} (or ₹0 to disable)`}
+              value={depositValue}
+              onChange={(e) => setDepositAmount(e.target.value)}
+              disabled={isPending}
+            />
+            <p className="text-xs text-muted-foreground">
+              Auto-calculated minimum: ₹{calculatedMin.toLocaleString('en-IN')}
+              (capped at 1 month). Set to ₹0 to disable the payment system.
+              Leave empty to use the minimum.
+            </p>
           </div>
 
           <Button type="submit" className="w-full" disabled={isPending}>

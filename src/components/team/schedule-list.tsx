@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { deleteScheduleEntry } from '@/actions/schedule';
 import { Button } from '@/components/ui/button';
@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Pencil, Trash2 } from 'lucide-react';
 import { EditScheduleDialog } from '@/components/team/edit-schedule-dialog';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { toast } from 'sonner';
 
 type ScheduleEntry = {
@@ -33,31 +34,43 @@ function isToday(dateStr: string) {
 
 function DeleteScheduleButton({ scheduleId }: { scheduleId: string }) {
   const [isPending, startTransition] = useTransition();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const router = useRouter();
 
   function handleDelete() {
-    if (!confirm('Delete this schedule entry? This cannot be undone.')) return;
-
     startTransition(async () => {
       const result = await deleteScheduleEntry(scheduleId);
       if (result.error) {
         toast.error(result.error);
       }
+      setConfirmOpen(false);
       router.refresh();
     });
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Delete schedule entry"
-      onClick={handleDelete}
-      disabled={isPending}
-      className="h-8 w-8 text-muted-foreground hover:text-destructive"
-    >
-      <Trash2 className="h-4 w-4" />
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Delete schedule entry"
+        onClick={() => setConfirmOpen(true)}
+        disabled={isPending}
+        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Delete Schedule Entry"
+        description="Delete this schedule entry? This cannot be undone."
+        confirmLabel="Delete"
+        variant="destructive"
+        isPending={isPending}
+        onConfirm={handleDelete}
+      />
+    </>
   );
 }
 

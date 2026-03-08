@@ -34,6 +34,7 @@ export function MemberTransactionTable({
   }
 
   return (
+    <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
@@ -41,7 +42,7 @@ export function MemberTransactionTable({
           <TableHead>Type</TableHead>
           <TableHead className="text-right">Amount</TableHead>
           <TableHead className="text-right">Balance</TableHead>
-          <TableHead>Description</TableHead>
+          <TableHead className="hidden sm:table-cell">Description</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -59,7 +60,7 @@ export function MemberTransactionTable({
                 variant={txn.type === 'CREDIT' ? 'secondary' : 'destructive'}
                 className={
                   txn.type === 'CREDIT'
-                    ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                    ? 'bg-success/10 text-success'
                     : ''
                 }
               >
@@ -69,8 +70,8 @@ export function MemberTransactionTable({
             <TableCell
               className={`text-right font-medium ${
                 txn.type === 'CREDIT'
-                  ? 'text-green-600 dark:text-green-400'
-                  : 'text-red-600 dark:text-red-400'
+                  ? 'text-success'
+                  : 'text-destructive'
               }`}
             >
               {txn.type === 'CREDIT' ? '+' : '-'}
@@ -79,12 +80,13 @@ export function MemberTransactionTable({
             <TableCell className="text-right">
               {toRupees(txn.balanceAfter)}
             </TableCell>
-            <TableCell className="text-muted-foreground">
+            <TableCell className="hidden sm:table-cell text-muted-foreground">
               {txn.description || '—'}
             </TableCell>
           </TableRow>
         ))}
       </TableBody>
     </Table>
+    </div>
   );
 }

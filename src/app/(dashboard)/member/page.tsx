@@ -1,4 +1,5 @@
 import { auth } from '@/lib/auth/config';
+
 import { redirect } from 'next/navigation';
 import {
   getMemberEnrollments,

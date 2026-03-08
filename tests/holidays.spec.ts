@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { getProgramId, cleanupHolidays } from './helpers/db';
-import { autoAcceptDialogs } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/auth';
 import { ADMIN_TEAM_NAME, ADMIN_PROGRAM_NAME } from './helpers/constants';
 
 // Uses TEAM_ADMIN storageState (set by setup project via config)
@@ -87,14 +87,15 @@ test.describe('Holiday Management', () => {
   });
 
   test('remove future holiday', async ({ page }) => {
-    autoAcceptDialogs(page);
-
     await page.goto(`/team/programs/${programId}/holidays`);
 
     // Find a trash icon button in the holiday table (only future holidays have delete)
     const trashButton = page.locator('table button').first();
     if (await trashButton.isVisible()) {
       await trashButton.click();
+
+      // Accept the confirmation dialog
+      await acceptConfirmDialog(page);
 
       await page.waitForTimeout(2000);
       await page.reload();

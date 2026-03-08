@@ -1,9 +1,10 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { removeHoliday } from '@/actions/program';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Trash2 } from 'lucide-react';
 import {
   Table,
@@ -22,28 +23,40 @@ type HolidayRow = {
 
 function RemoveHolidayButton({ holidayId }: { holidayId: string }) {
   const [isPending, startTransition] = useTransition();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const router = useRouter();
 
   function handleRemove() {
-    if (!confirm('Remove this holiday?')) return;
-
     startTransition(async () => {
       await removeHoliday(holidayId);
+      setConfirmOpen(false);
       router.refresh();
     });
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Remove holiday"
-      onClick={handleRemove}
-      disabled={isPending}
-      className="h-8 w-8 text-muted-foreground hover:text-destructive"
-    >
-      <Trash2 className="h-4 w-4" />
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Remove holiday"
+        onClick={() => setConfirmOpen(true)}
+        disabled={isPending}
+        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Remove Holiday"
+        description="Remove this holiday? Attendance will be required on this date."
+        confirmLabel="Remove"
+        variant="destructive"
+        isPending={isPending}
+        onConfirm={handleRemove}
+      />
+    </>
   );
 }
 
@@ -55,6 +68,7 @@ function HolidayTable({
   canRemove: boolean;
 }) {
   return (
+    <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
@@ -84,6 +98,7 @@ function HolidayTable({
         ))}
       </TableBody>
     </Table>
+    </div>
   );
 }
 

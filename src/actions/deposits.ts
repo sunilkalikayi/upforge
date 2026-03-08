@@ -3,7 +3,6 @@
 import { auth } from '@/lib/auth/config';
 import { db } from '@/lib/db';
 import {
-  teams,
   programs,
   programMembers,
   transactions,
@@ -11,20 +10,11 @@ import {
 import { eq, and, gt } from 'drizzle-orm';
 import { getTodayString } from '@/lib/attendance';
 import { TransactionType } from '@/types';
+import { verifyProgramOwnership } from '@/lib/auth/verify-ownership';
 
 type ActionResult = {
   error?: string;
 };
-
-/** Helper to get admin's team ID */
-async function getAdminTeamId(userId: string): Promise<string | null> {
-  const userTeams = await db
-    .select({ id: teams.id })
-    .from(teams)
-    .where(eq(teams.adminId, userId))
-    .limit(1);
-  return userTeams.length > 0 ? userTeams[0].id : null;
-}
 
 /** Verify program member belongs to a team and payment is active */
 async function verifyProgramMemberForPayment(
@@ -66,21 +56,17 @@ export async function addCredit(
 
   const user = session.user as { id: string; role: string };
 
-  // Get team ID
-  let teamId: string | null = null;
-  if (user.role === 'SUPER_ADMIN') {
-    const pmProgram = await db
-      .select({ teamId: programs.teamId })
-      .from(programMembers)
-      .innerJoin(programs, eq(programMembers.programId, programs.id))
-      .where(eq(programMembers.id, programMemberId))
-      .limit(1);
-    teamId = pmProgram.length > 0 ? pmProgram[0].teamId : null;
-  } else {
-    teamId = await getAdminTeamId(user.id);
-  }
+  // Derive teamId from program member's program and verify ownership
+  const pmProgram = await db
+    .select({ programId: programMembers.programId })
+    .from(programMembers)
+    .where(eq(programMembers.id, programMemberId))
+    .limit(1);
 
-  if (!teamId) return { error: 'Team not found.' };
+  if (pmProgram.length === 0) return { error: 'Program member not found.' };
+
+  const teamId = await verifyProgramOwnership(user.id, user.role, pmProgram[0].programId);
+  if (!teamId) return { error: 'Not authorized.' };
 
   const pm = await verifyProgramMemberForPayment(programMemberId, teamId);
   if (!pm) return { error: 'Program member not found.' };

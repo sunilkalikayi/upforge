@@ -6,6 +6,8 @@ import { eq, and, gte, lt, asc, desc } from 'drizzle-orm';
 import { getTeamForUser } from '@/lib/auth/team-access';
 import { HolidayList } from '@/components/team/holiday-list';
 import { AddHolidayDialog } from '@/components/team/add-holiday-dialog';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 
 export default async function ProgramHolidaysPage({
   params,
@@ -20,6 +22,9 @@ export default async function ProgramHolidaysPage({
 
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
+
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
 
   // Get program
   const programResults = await db
@@ -61,15 +66,17 @@ export default async function ProgramHolidaysPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{program.name} — Holidays</h2>
-          <p className="text-sm text-muted-foreground">
-            {upcoming.length + past.length} total holiday{upcoming.length + past.length !== 1 ? 's' : ''}
-          </p>
-        </div>
-        <AddHolidayDialog programId={programId} />
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Holidays' },
+        ]}
+        title="Holidays"
+        subtitle={`${upcoming.length + past.length} total holiday${upcoming.length + past.length !== 1 ? 's' : ''}`}
+        actions={<AddHolidayDialog programId={programId} />}
+      />
       <HolidayList upcoming={upcoming} past={past} />
     </div>
   );

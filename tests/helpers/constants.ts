@@ -11,6 +11,7 @@ export const ROUTE_PREFIX = 'e2e-route-';
 export const MEMBER_DASH_PREFIX = 'e2e-mdash-';
 export const NOTIFICATION_PREFIX = 'e2e-ntf-';
 export const ADMIN_DASH_PREFIX = 'e2e-admin-';
+export const STANDALONE_PREFIX = 'e2e-standalone-';
 export const SETUP_PREFIX = 'e2e-setup-';
 
 export const TEST_CRON_SECRET = 'e2e-test-cron-secret';

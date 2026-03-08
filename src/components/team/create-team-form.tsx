@@ -36,7 +36,7 @@ export function CreateTeamForm() {
   }
 
   return (
-    <Card className="mx-auto max-w-md">
+    <Card className="mx-auto max-w-lg">
       <CardHeader className="text-center">
         <CardTitle className="text-xl">Create your team</CardTitle>
         <CardDescription>

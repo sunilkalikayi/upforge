@@ -65,8 +65,8 @@ test.describe('Super Admin Dashboard', () => {
     await page.getByRole('link', { name: ADMIN_TEAM_NAME }).click();
     await page.waitForURL(`**/admin/teams/${teamId}`, { timeout: 10000 });
 
-    // Should show team name and admin
-    await expect(page.getByText(ADMIN_TEAM_NAME)).toBeVisible();
+    // Should show team name heading and admin
+    await expect(page.getByRole('heading', { name: ADMIN_TEAM_NAME })).toBeVisible();
     await expect(page.getByText(`Admin: ${ADMIN_NAME}`)).toBeVisible();
   });
 
@@ -88,8 +88,9 @@ test.describe('Super Admin Dashboard', () => {
     await page.goto(`/team/programs/${programId}/attendance`);
 
     // Page should load (not redirect to /team/create)
+    // Title is now "Attendance" in PageHeader, program name appears in breadcrumbs
     await expect(
-      page.getByText(`${ADMIN_PROGRAM_NAME} — Attendance`),
+      page.getByRole('heading', { name: 'Attendance' }),
     ).toBeVisible();
   });
 
@@ -101,7 +102,7 @@ test.describe('Super Admin Dashboard', () => {
 
     // Page should load (not redirect)
     await page.waitForURL(`**/ledger**`, { timeout: 10000 });
-    await expect(page.getByText('Transaction Ledger')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Transaction Ledger' })).toBeVisible();
   });
 
   test('Recent Activity tab shows sections', async ({ page }) => {

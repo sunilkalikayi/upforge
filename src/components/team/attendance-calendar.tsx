@@ -155,7 +155,7 @@ export function AttendanceCalendar({
           <div className="grid grid-cols-7 gap-1">
             {/* Empty cells for offset */}
             {Array.from({ length: startDayOfWeek }).map((_, i) => (
-              <div key={`empty-${i}`} className="h-20" />
+              <div key={`empty-${i}`} className="h-14 sm:h-20" />
             ))}
 
             {/* Day cells */}
@@ -172,7 +172,7 @@ export function AttendanceCalendar({
                   disabled={!canClick}
                   onClick={() => canClick && setSelectedDate(cell.dateStr)}
                   className={cn(
-                    'h-20 rounded-md border p-1.5 text-left text-xs transition-colors',
+                    'h-14 sm:h-20 rounded-md border p-1 sm:p-1.5 text-left text-xs transition-colors',
                     'flex flex-col justify-between',
                     cell.isToday && 'border-primary ring-1 ring-primary',
                     cell.isFuture && 'opacity-40',
@@ -197,10 +197,10 @@ export function AttendanceCalendar({
                     </span>
                   ) : cell.summary ? (
                     <div className="flex gap-1">
-                      <span className="text-[10px] text-green-600">
+                      <span className="text-[10px] text-success">
                         {cell.summary.present}P
                       </span>
-                      <span className="text-[10px] text-red-600">
+                      <span className="text-[10px] text-destructive">
                         {cell.summary.absent}A
                       </span>
                     </div>
@@ -251,7 +251,7 @@ export function AttendanceCalendar({
                       }
                       className={
                         d.status === 'PRESENT'
-                          ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
+                          ? 'bg-success/10 text-success'
                           : ''
                       }
                     >

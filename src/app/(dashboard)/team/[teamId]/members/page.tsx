@@ -5,24 +5,33 @@ import { teams, teamMembers, users, programMembers } from '@/lib/db/schema';
 import { eq, and, count } from 'drizzle-orm';
 import { TeamMemberList } from '@/components/team/team-member-list';
 import { AddMemberDialog } from '@/components/team/add-member-dialog';
+import { PageHeader } from '@/components/page-header';
 
-export default async function TeamMembersPage() {
+export default async function TeamMembersPage({
+  params,
+}: {
+  params: Promise<{ teamId: string }>;
+}) {
   const session = await auth();
   if (!session?.user) redirect('/login');
 
-  const userTeams = await db
-    .select({ id: teams.id, name: teams.name })
+  const { teamId } = await params;
+  const user = session.user as { id: string; role: string };
+
+  // Verify user owns this team (or is SUPER_ADMIN)
+  const teamResult = await db
+    .select({ id: teams.id, name: teams.name, adminId: teams.adminId })
     .from(teams)
-    .where(eq(teams.adminId, session.user.id))
+    .where(eq(teams.id, teamId))
     .limit(1);
 
-  if (userTeams.length === 0) {
-    redirect('/team/create');
+  if (teamResult.length === 0 || (user.role !== 'SUPER_ADMIN' && teamResult[0].adminId !== user.id)) {
+    redirect('/team');
   }
 
-  const teamId = userTeams[0].id;
+  const team = teamResult[0];
 
-  // Get active team members with user info and program enrollment count
+  // Get active team members with user info
   const members = await db
     .select({
       id: teamMembers.id,
@@ -59,15 +68,16 @@ export default async function TeamMembersPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Team Members</h2>
-          <p className="text-sm text-muted-foreground">
-            {membersWithCounts.length} member{membersWithCounts.length !== 1 ? 's' : ''} in {userTeams[0].name}
-          </p>
-        </div>
-        <AddMemberDialog />
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: team.name, href: `/team/${teamId}` },
+          { label: 'Members' },
+        ]}
+        title="Team Members"
+        subtitle={`${membersWithCounts.length} member${membersWithCounts.length !== 1 ? 's' : ''} in ${team.name}`}
+        actions={<AddMemberDialog teamId={teamId} />}
+      />
       <TeamMemberList members={membersWithCounts} />
     </div>
   );

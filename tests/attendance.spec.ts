@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   getProgramId,
+  getTeamId,
   seedProgramMember,
   cleanupMemberDataByPrefix,
   cleanupByEmailPrefix,
@@ -8,7 +9,7 @@ import {
   addTodayHoliday,
   removeTodayHoliday,
 } from './helpers/db';
-import { autoAcceptDialogs } from './helpers/auth';
+import { acceptConfirmDialog } from './helpers/auth';
 import {
   ADMIN_TEAM_NAME,
   ADMIN_PROGRAM_NAME,
@@ -19,6 +20,7 @@ import {
 // Uses TEAM_ADMIN storageState (set by setup project via config)
 
 let programId: string;
+let teamId: string;
 const MEMBER_1_EMAIL = `${ATTENDANCE_PREFIX}member1@test.com`;
 const MEMBER_2_EMAIL = `${ATTENDANCE_PREFIX}member2@test.com`;
 const MEMBER_3_EMAIL = `${ATTENDANCE_PREFIX}member3@test.com`;
@@ -27,6 +29,9 @@ test.beforeAll(async () => {
   const id = await getProgramId(ADMIN_TEAM_NAME, ADMIN_PROGRAM_NAME);
   if (!id) throw new Error('Program not found for attendance tests');
   programId = id;
+  const tid = await getTeamId(ADMIN_TEAM_NAME);
+  if (!tid) throw new Error('Team not found for attendance tests');
+  teamId = tid;
 
   // Clean up any leftover data
   await cleanupByEmailPrefix(ATTENDANCE_PREFIX);
@@ -93,8 +98,10 @@ test.describe('Attendance System', () => {
     await page.waitForTimeout(2000);
     await page.reload();
 
-    // Verify: 1 present badge shown
-    await expect(page.getByText('1 present')).toBeVisible();
+    // Verify: Member One's Present button is active (row-level avoids cross-spec count interference)
+    const row1 = page.locator('tr', { hasText: 'Att Member One' });
+    await expect(row1.getByRole('button', { name: 'Present' })).toHaveClass(/bg-success/);
+    await expect(page.getByText(/\d+ present/)).toBeVisible();
   });
 
   test('mark individual member as absent', async ({ page }) => {
@@ -107,9 +114,11 @@ test.describe('Attendance System', () => {
     await page.waitForTimeout(2000);
     await page.reload();
 
-    // Verify: 1 present, 1 absent
-    await expect(page.getByText('1 present')).toBeVisible();
-    await expect(page.getByText('1 absent')).toBeVisible();
+    // Verify: Member Two's Absent button is active
+    const row2 = page.locator('tr', { hasText: 'Att Member Two' });
+    await expect(row2.getByRole('button', { name: 'Absent' })).toHaveClass(/bg-destructive/);
+    await expect(page.getByText(/\d+ present/)).toBeVisible();
+    await expect(page.getByText(/\d+ absent/)).toBeVisible();
   });
 
   test('toggle present to absent', async ({ page }) => {
@@ -122,8 +131,9 @@ test.describe('Attendance System', () => {
     await page.waitForTimeout(2000);
     await page.reload();
 
-    // Both should now be absent
-    await expect(page.getByText('2 absent')).toBeVisible();
+    // Member One should now show Absent active
+    const row1 = page.locator('tr', { hasText: 'Att Member One' });
+    await expect(row1.getByRole('button', { name: 'Absent' })).toHaveClass(/bg-destructive/);
   });
 
   test('toggle absent to present', async ({ page }) => {
@@ -136,9 +146,11 @@ test.describe('Attendance System', () => {
     await page.waitForTimeout(2000);
     await page.reload();
 
-    // 1 present, 1 absent, 1 unmarked
-    await expect(page.getByText('1 present')).toBeVisible();
-    await expect(page.getByText('1 absent')).toBeVisible();
+    // Member One should show Present active, Member Two still Absent
+    const row1 = page.locator('tr', { hasText: 'Att Member One' });
+    await expect(row1.getByRole('button', { name: 'Present' })).toHaveClass(/bg-success/);
+    const row2 = page.locator('tr', { hasText: 'Att Member Two' });
+    await expect(row2.getByRole('button', { name: 'Absent' })).toHaveClass(/bg-destructive/);
   });
 
   test('bulk mark all present', async ({ page }) => {
@@ -155,18 +167,19 @@ test.describe('Attendance System', () => {
       // The Present button should have the green active class
       await expect(
         row.getByRole('button', { name: 'Present' }),
-      ).toHaveClass(/bg-green-600/);
+      ).toHaveClass(/bg-success/);
     }
     // Summary should show present count
     await expect(page.getByText(/\d+ present/)).toBeVisible();
   });
 
   test('bulk mark all absent with confirmation', async ({ page }) => {
-    autoAcceptDialogs(page);
-
     await page.goto(`/team/programs/${programId}/attendance`);
 
     await page.getByRole('button', { name: /mark all absent/i }).click();
+
+    // Accept the confirmation dialog
+    await acceptConfirmDialog(page);
 
     await page.waitForTimeout(2000);
     await page.reload();
@@ -176,7 +189,7 @@ test.describe('Attendance System', () => {
       const row = page.locator('tr', { hasText: name });
       await expect(
         row.getByRole('button', { name: 'Absent' }),
-      ).toHaveClass(/bg-red-600/);
+      ).toHaveClass(/bg-destructive/);
     }
     // Summary should show absent count
     await expect(page.getByText(/\d+ absent/)).toBeVisible();
@@ -281,7 +294,7 @@ test.describe('Attendance System', () => {
   });
 
   test('dashboard shows attendance link', async ({ page }) => {
-    await page.goto('/team');
+    await page.goto(`/team/${teamId}`);
 
     // The Attendance button should be visible on the program card
     const attendanceLink = page.getByRole('link', { name: /attendance/i }).first();

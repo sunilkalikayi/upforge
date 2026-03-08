@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { markAttendance, bulkMarkPresent, bulkMarkAbsent } from '@/actions/attendance';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { CalendarX, Lock, CheckCircle, XCircle, Users } from 'lucide-react';
 import { toRupees } from '@/lib/utils';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 
 type AttendanceMemberRow = {
   programMemberId: string;
@@ -49,6 +50,7 @@ export function AttendanceMarker({
 }: AttendanceMarkerProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [bulkAbsentOpen, setBulkAbsentOpen] = useState(false);
 
   const paymentActive = depositAmount > 0;
   const isReadOnly = isHoliday || isAfterCutoff;
@@ -78,14 +80,12 @@ export function AttendanceMarker({
   }
 
   function handleBulkAbsent() {
-    if (!confirm('This will mark all members as absent and apply penalty deductions. Continue?')) {
-      return;
-    }
     startTransition(async () => {
       const result = await bulkMarkAbsent(programId);
       if (result.error) {
         toast.error(result.error);
       }
+      setBulkAbsentOpen(false);
       router.refresh();
     });
   }
@@ -167,7 +167,7 @@ export function AttendanceMarker({
             <Button
               variant="outline"
               size="sm"
-              onClick={handleBulkAbsent}
+              onClick={() => setBulkAbsentOpen(true)}
               disabled={isPending}
             >
               <XCircle className="mr-1.5 h-3.5 w-3.5" />
@@ -179,12 +179,13 @@ export function AttendanceMarker({
 
       {/* Attendance table */}
       <Card>
+        <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              {paymentActive && <TableHead>Balance</TableHead>}
+              <TableHead className="hidden sm:table-cell">Email</TableHead>
+              {paymentActive && <TableHead className="hidden sm:table-cell">Balance</TableHead>}
               <TableHead className="text-right">Status</TableHead>
             </TableRow>
           </TableHeader>
@@ -194,11 +195,11 @@ export function AttendanceMarker({
                 <TableCell className="font-medium">
                   {member.memberName}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell className="hidden sm:table-cell text-muted-foreground">
                   {member.memberEmail}
                 </TableCell>
                 {paymentActive && (
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     <span
                       className={
                         member.currentBalance < 0
@@ -222,7 +223,7 @@ export function AttendanceMarker({
                         }
                         className={
                           member.status === 'PRESENT'
-                            ? 'bg-green-600 hover:bg-green-700 text-white'
+                            ? 'bg-success text-success-foreground hover:bg-success/90'
                             : ''
                         }
                         onClick={() =>
@@ -239,7 +240,7 @@ export function AttendanceMarker({
                         }
                         className={
                           member.status === 'ABSENT'
-                            ? 'bg-red-600 hover:bg-red-700 text-white'
+                            ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
                             : ''
                         }
                         onClick={() =>
@@ -256,6 +257,7 @@ export function AttendanceMarker({
             ))}
           </TableBody>
         </Table>
+        </div>
       </Card>
 
       {/* Penalty info */}
@@ -264,6 +266,17 @@ export function AttendanceMarker({
           Absence penalty: {toRupees(penaltyAmount)} per day
         </p>
       )}
+
+      <ConfirmDialog
+        open={bulkAbsentOpen}
+        onOpenChange={setBulkAbsentOpen}
+        title="Mark All Absent"
+        description="This will mark all unmarked members as absent and apply penalty deductions. Are you sure?"
+        confirmLabel="Mark All Absent"
+        variant="destructive"
+        isPending={isPending}
+        onConfirm={handleBulkAbsent}
+      />
     </div>
   );
 }
@@ -271,7 +284,7 @@ export function AttendanceMarker({
 function StatusBadge({ status }: { status: 'PRESENT' | 'ABSENT' | null }) {
   if (status === 'PRESENT') {
     return (
-      <Badge className="bg-green-600 text-white hover:bg-green-700">
+      <Badge className="bg-success text-success-foreground hover:bg-success/90">
         Present
       </Badge>
     );

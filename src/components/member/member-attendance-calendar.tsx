@@ -125,7 +125,7 @@ export function MemberAttendanceCalendar({
 
           <div className="grid grid-cols-7 gap-1">
             {Array.from({ length: startDayOfWeek }).map((_, i) => (
-              <div key={`empty-${i}`} className="h-16" />
+              <div key={`empty-${i}`} className="h-12 sm:h-16" />
             ))}
 
             {cells.map((cell) => {
@@ -135,15 +135,15 @@ export function MemberAttendanceCalendar({
                 <div
                   key={cell.day}
                   className={cn(
-                    'h-16 rounded-md border p-1.5 text-left text-xs',
+                    'h-12 sm:h-16 rounded-md border p-1 sm:p-1.5 text-left text-xs',
                     'flex flex-col justify-between',
                     cell.isToday && 'border-primary ring-1 ring-primary',
                     cell.isFuture && 'opacity-40',
                     isOff && !cell.isFuture && 'bg-muted/50',
                     !isOff && !cell.isFuture && cell.status === 'PRESENT' &&
-                      'bg-green-50 dark:bg-green-950/30',
+                      'bg-success/5',
                     !isOff && !cell.isFuture && cell.status === 'ABSENT' &&
-                      'bg-red-50 dark:bg-red-950/30',
+                      'bg-destructive/5',
                   )}
                 >
                   <span
@@ -162,7 +162,7 @@ export function MemberAttendanceCalendar({
                   ) : cell.status === 'PRESENT' ? (
                     <Badge
                       variant="secondary"
-                      className="text-[9px] px-1 py-0 h-4 bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                      className="text-[9px] px-1 py-0 h-4 bg-success/10 text-success"
                     >
                       Present
                     </Badge>

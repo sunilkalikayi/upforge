@@ -20,14 +20,21 @@ import {
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   ClipboardCheck,
   Wallet,
   Users as UsersIcon,
   NotebookText,
   CalendarDays,
   Settings,
-  ArrowLeft,
+  MoreVertical,
 } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
 
 export default async function AdminTeamDrilldown({
   params,
@@ -81,21 +88,15 @@ export default async function AdminTeamDrilldown({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="mb-1 flex items-center gap-2">
-            <Button variant="ghost" size="icon" aria-label="Back to dashboard" asChild>
-              <Link href="/admin">
-                <ArrowLeft className="h-4 w-4" />
-              </Link>
-            </Button>
-            <h2 className="text-2xl font-bold">{team.name}</h2>
-          </div>
-          <p className="ml-10 text-sm text-muted-foreground">
-            Admin: {team.adminName}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'Admin', href: '/admin' },
+          { label: 'Teams' },
+          { label: team.name },
+        ]}
+        title={team.name}
+        subtitle={`Admin: ${team.adminName}`}
+      />
 
       {teamPrograms.length === 0 ? (
         <Card>
@@ -135,8 +136,8 @@ export default async function AdminTeamDrilldown({
                   <p className="mb-3 text-sm text-muted-foreground">
                     {members} member{members !== 1 ? 's' : ''} enrolled
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" size="sm" asChild>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" asChild>
                       <Link
                         href={`/team/programs/${program.id}/attendance`}
                         className="gap-1.5"
@@ -145,53 +146,47 @@ export default async function AdminTeamDrilldown({
                         Attendance
                       </Link>
                     </Button>
-                    {paymentActive && (
-                      <Button variant="outline" size="sm" asChild>
-                        <Link
-                          href={`/team/programs/${program.id}/deposits`}
-                          className="gap-1.5"
-                        >
-                          <Wallet className="h-3.5 w-3.5" />
-                          Deposits
-                        </Link>
-                      </Button>
-                    )}
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={`/team/programs/${program.id}/members`}
-                        className="gap-1.5"
-                      >
-                        <UsersIcon className="h-3.5 w-3.5" />
-                        Members
-                      </Link>
-                    </Button>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={`/team/programs/${program.id}/schedule`}
-                        className="gap-1.5"
-                      >
-                        <NotebookText className="h-3.5 w-3.5" />
-                        Schedule
-                      </Link>
-                    </Button>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={`/team/programs/${program.id}/holidays`}
-                        className="gap-1.5"
-                      >
-                        <CalendarDays className="h-3.5 w-3.5" />
-                        Holidays
-                      </Link>
-                    </Button>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={`/team/programs/${program.id}/settings`}
-                        className="gap-1.5"
-                      >
-                        <Settings className="h-3.5 w-3.5" />
-                        Settings
-                      </Link>
-                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" size="icon" className="h-8 w-8" aria-label="More actions">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {paymentActive && (
+                          <DropdownMenuItem asChild>
+                            <Link href={`/team/programs/${program.id}/deposits`}>
+                              <Wallet className="mr-2 h-4 w-4" />
+                              Deposits
+                            </Link>
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem asChild>
+                          <Link href={`/team/programs/${program.id}/members`}>
+                            <UsersIcon className="mr-2 h-4 w-4" />
+                            Members
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/team/programs/${program.id}/schedule`}>
+                            <NotebookText className="mr-2 h-4 w-4" />
+                            Schedule
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/team/programs/${program.id}/holidays`}>
+                            <CalendarDays className="mr-2 h-4 w-4" />
+                            Holidays
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href={`/team/programs/${program.id}/settings`}>
+                            <Settings className="mr-2 h-4 w-4" />
+                            Settings
+                          </Link>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </CardContent>
               </Card>

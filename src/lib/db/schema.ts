@@ -11,6 +11,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
+import crypto from 'crypto';
 
 // ========================
 // 1. Users
@@ -58,6 +59,9 @@ export const programs = pgTable(
     saturdayHoliday: boolean('saturday_holiday').notNull().default(false),
     sundayHoliday: boolean('sunday_holiday').notNull().default(false),
     isActive: boolean('is_active').notNull().default(true),
+    inviteCode: varchar('invite_code', { length: 20 })
+      .unique()
+      .$defaultFn(() => crypto.randomBytes(9).toString('base64url')),
     createdAt: timestamp('created_at').defaultNow(),
   },
   (table) => [

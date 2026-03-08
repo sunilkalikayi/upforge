@@ -30,6 +30,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { FileText, BanknoteIcon } from 'lucide-react';
 import { AddCreditDialog } from '@/components/team/add-credit-dialog';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 
 export default async function DepositsPage({
   params,
@@ -44,6 +46,9 @@ export default async function DepositsPage({
 
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
+
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
 
   // Get program
   const programResults = await db
@@ -64,7 +69,15 @@ export default async function DepositsPage({
   if (program.depositAmount === 0) {
     return (
       <div className="space-y-4">
-        <h2 className="text-2xl font-bold">{program.name} — Deposits</h2>
+        <PageHeader
+          breadcrumbs={[
+            { label: 'My Teams', href: '/team' },
+            { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+            { label: ctx.programName },
+            { label: 'Deposits' },
+          ]}
+          title="Deposits"
+        />
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <BanknoteIcon className="mb-4 h-12 w-12 text-muted-foreground" />
@@ -108,23 +121,27 @@ export default async function DepositsPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{program.name} — Deposits</h2>
-          <p className="text-sm text-muted-foreground">
-            {members.length} member{members.length !== 1 ? 's' : ''} enrolled
-          </p>
-        </div>
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            href={`/team/programs/${programId}/ledger`}
-            className="gap-1.5"
-          >
-            <FileText className="h-3.5 w-3.5" />
-            Transaction Ledger
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Deposits' },
+        ]}
+        title="Deposits"
+        subtitle={`${members.length} member${members.length !== 1 ? 's' : ''} enrolled`}
+        actions={
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={`/team/programs/${programId}/ledger`}
+              className="gap-1.5"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Transaction Ledger
+            </Link>
+          </Button>
+        }
+      />
 
       {/* Program-level summary */}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -144,7 +161,7 @@ export default async function DepositsPage({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total Received</CardDescription>
-            <CardTitle className="text-2xl text-green-600">
+            <CardTitle className="text-2xl text-success">
               {toRupees(totalReceived)}
             </CardTitle>
           </CardHeader>
@@ -159,7 +176,7 @@ export default async function DepositsPage({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total Pending</CardDescription>
-            <CardTitle className="text-2xl text-orange-600">
+            <CardTitle className="text-2xl text-warning">
               {toRupees(totalPending)}
             </CardTitle>
           </CardHeader>
@@ -184,14 +201,15 @@ export default async function DepositsPage({
         </Card>
       ) : (
         <Card>
+          <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
-                <TableHead>Required</TableHead>
+                <TableHead className="hidden sm:table-cell">Email</TableHead>
+                <TableHead className="hidden sm:table-cell">Required</TableHead>
                 <TableHead>Received</TableHead>
-                <TableHead>Pending</TableHead>
+                <TableHead className="hidden sm:table-cell">Pending</TableHead>
                 <TableHead>Balance</TableHead>
                 <TableHead className="w-28" />
               </TableRow>
@@ -204,23 +222,23 @@ export default async function DepositsPage({
                     <TableCell className="font-medium">
                       {member.memberName}
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="hidden sm:table-cell text-muted-foreground">
                       {member.memberEmail}
                     </TableCell>
-                    <TableCell>{toRupees(program.depositAmount)}</TableCell>
-                    <TableCell className="text-green-600">
+                    <TableCell className="hidden sm:table-cell">{toRupees(program.depositAmount)}</TableCell>
+                    <TableCell className="text-success">
                       {toRupees(member.totalReceived)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       {pending <= 0 ? (
                         <Badge
                           variant="secondary"
-                          className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                          className="bg-success/10 text-success"
                         >
                           Fully paid
                         </Badge>
                       ) : (
-                        <span className="text-orange-600">
+                        <span className="text-warning">
                           {toRupees(pending)}
                         </span>
                       )}
@@ -247,6 +265,7 @@ export default async function DepositsPage({
               })}
             </TableBody>
           </Table>
+          </div>
         </Card>
       )}
     </div>

@@ -5,6 +5,9 @@ import { programs } from '@/lib/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { getTeamForUser } from '@/lib/auth/team-access';
 import { ProgramSettingsForm } from '@/components/team/program-settings-form';
+import { InviteLinkSection } from '@/components/team/invite-link-section';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 
 export default async function ProgramSettingsPage({
   params,
@@ -20,6 +23,9 @@ export default async function ProgramSettingsPage({
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
 
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
+
   // Get program (must belong to admin's team)
   const programResults = await db
     .select()
@@ -34,7 +40,17 @@ export default async function ProgramSettingsPage({
   const program = programResults[0];
 
   return (
-    <div className="flex flex-1 items-center justify-center">
+    <div className="space-y-6">
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Settings' },
+        ]}
+        title="Program Settings"
+      />
+      <div className="flex flex-1 items-center justify-center">
       <ProgramSettingsForm
         program={{
           id: program.id,
@@ -47,6 +63,11 @@ export default async function ProgramSettingsPage({
           saturdayHoliday: program.saturdayHoliday,
           sundayHoliday: program.sundayHoliday,
         }}
+      />
+      </div>
+      <InviteLinkSection
+        programId={program.id}
+        inviteCode={program.inviteCode}
       />
     </div>
   );

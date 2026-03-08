@@ -1,10 +1,11 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { unenrollFromProgram } from '@/actions/program';
 import { toRupees } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { UserMinus } from 'lucide-react';
 import {
   Table,
@@ -27,30 +28,40 @@ type ProgramMemberRow = {
 
 function UnenrollButton({ programMemberId }: { programMemberId: string }) {
   const [isPending, startTransition] = useTransition();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const router = useRouter();
 
   function handleUnenroll() {
-    if (!confirm('Unenroll this member from the program? They will remain in the team roster.')) {
-      return;
-    }
-
     startTransition(async () => {
       await unenrollFromProgram(programMemberId);
+      setConfirmOpen(false);
       router.refresh();
     });
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Unenroll member"
-      onClick={handleUnenroll}
-      disabled={isPending}
-      className="h-8 w-8 text-muted-foreground hover:text-destructive"
-    >
-      <UserMinus className="h-4 w-4" />
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Unenroll member"
+        onClick={() => setConfirmOpen(true)}
+        disabled={isPending}
+        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+      >
+        <UserMinus className="h-4 w-4" />
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Unenroll Member"
+        description="Unenroll this member from the program? They will remain in the team roster."
+        confirmLabel="Unenroll"
+        variant="destructive"
+        isPending={isPending}
+        onConfirm={handleUnenroll}
+      />
+    </>
   );
 }
 
@@ -73,21 +84,22 @@ export function ProgramMemberList({
   }
 
   return (
+    <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Name</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Phone</TableHead>
+          <TableHead className="hidden sm:table-cell">Email</TableHead>
+          <TableHead className="hidden sm:table-cell">Phone</TableHead>
           {paymentActive && (
             <>
-              <TableHead>Deposit Required</TableHead>
-              <TableHead>Received</TableHead>
-              <TableHead>Pending</TableHead>
+              <TableHead className="hidden sm:table-cell">Deposit Required</TableHead>
+              <TableHead className="hidden sm:table-cell">Received</TableHead>
+              <TableHead className="hidden sm:table-cell">Pending</TableHead>
               <TableHead>Balance</TableHead>
             </>
           )}
-          <TableHead>Enrolled</TableHead>
+          <TableHead className="hidden sm:table-cell">Enrolled</TableHead>
           <TableHead className="w-10" />
         </TableRow>
       </TableHeader>
@@ -97,17 +109,17 @@ export function ProgramMemberList({
           return (
             <TableRow key={member.id}>
               <TableCell className="font-medium">{member.name}</TableCell>
-              <TableCell>{member.email}</TableCell>
-              <TableCell>{member.phone || '—'}</TableCell>
+              <TableCell className="hidden sm:table-cell">{member.email}</TableCell>
+              <TableCell className="hidden sm:table-cell">{member.phone || '—'}</TableCell>
               {paymentActive && (
                 <>
-                  <TableCell>{toRupees(depositAmount)}</TableCell>
-                  <TableCell>{toRupees(member.totalReceived)}</TableCell>
-                  <TableCell>{toRupees(Math.max(0, pending))}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{toRupees(depositAmount)}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{toRupees(member.totalReceived)}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{toRupees(Math.max(0, pending))}</TableCell>
                   <TableCell>{toRupees(member.currentBalance)}</TableCell>
                 </>
               )}
-              <TableCell>
+              <TableCell className="hidden sm:table-cell">
                 {member.joinedAt
                   ? new Date(member.joinedAt).toLocaleDateString('en-IN', {
                       day: 'numeric',
@@ -124,5 +136,6 @@ export function ProgramMemberList({
         })}
       </TableBody>
     </Table>
+    </div>
   );
 }

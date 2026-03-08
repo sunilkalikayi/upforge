@@ -22,8 +22,8 @@ test.describe('Sign Up', () => {
     page,
   }) => {
     await signupViaUI(page, VALID_NAME, VALID_EMAIL, TEST_PASSWORD);
-    // Signup calls router.push('/team') on success
-    await page.waitForURL('**/team/**', { timeout: 15000 });
+    // Signup calls router.push('/team') on success — lands on team listing page
+    await page.waitForURL('**/team**', { timeout: 15000 });
     expect(page.url()).toContain('/team');
   });
 

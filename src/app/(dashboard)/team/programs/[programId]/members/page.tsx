@@ -12,6 +12,8 @@ import { getTeamForUser } from '@/lib/auth/team-access';
 import { ProgramMemberList } from '@/components/team/program-member-list';
 import { EnrollMemberDialog } from '@/components/team/enroll-member-dialog';
 import { AddEnrollMemberDialog } from '@/components/team/add-enroll-member-dialog';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 
 export default async function ProgramMembersPage({
   params,
@@ -26,6 +28,9 @@ export default async function ProgramMembersPage({
 
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
+
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
 
   // Get program
   const programResults = await db
@@ -84,21 +89,25 @@ export default async function ProgramMembersPage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{program.name} — Members</h2>
-          <p className="text-sm text-muted-foreground">
-            {enrolled.length} member{enrolled.length !== 1 ? 's' : ''} enrolled
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <EnrollMemberDialog
-            programId={programId}
-            roster={unenrolledRoster}
-          />
-          <AddEnrollMemberDialog programId={programId} />
-        </div>
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Members' },
+        ]}
+        title="Members"
+        subtitle={`${enrolled.length} member${enrolled.length !== 1 ? 's' : ''} enrolled`}
+        actions={
+          <div className="flex gap-2">
+            <EnrollMemberDialog
+              programId={programId}
+              roster={unenrolledRoster}
+            />
+            <AddEnrollMemberDialog programId={programId} />
+          </div>
+        }
+      />
       <ProgramMemberList
         members={enrolled}
         depositAmount={program.depositAmount}

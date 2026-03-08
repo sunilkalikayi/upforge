@@ -9,6 +9,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { AddScheduleDialog } from '@/components/team/add-schedule-dialog';
 import { ScheduleList } from '@/components/team/schedule-list';
+import { PageHeader } from '@/components/page-header';
+import { getProgramContext } from '@/lib/queries/program-context';
 
 function getMonthRange(monthStr?: string) {
   const now = new Date();
@@ -56,6 +58,9 @@ export default async function SchedulePage({
 
   const teamId = await getTeamForUser(user, programId);
   if (!teamId) redirect(user.role === 'SUPER_ADMIN' ? '/admin' : '/team/create');
+
+  const ctx = await getProgramContext(programId);
+  if (!ctx) redirect('/team');
 
   const programResults = await db
     .select({ id: programs.id, name: programs.name })
@@ -128,16 +133,17 @@ export default async function SchedulePage({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{program.name} — Schedule</h2>
-          <p className="text-sm text-muted-foreground">
-            {entries.length} entr{entries.length === 1 ? 'y' : 'ies'} in{' '}
-            {label}
-          </p>
-        </div>
-        <AddScheduleDialog programId={programId} />
-      </div>
+      <PageHeader
+        breadcrumbs={[
+          { label: 'My Teams', href: '/team' },
+          { label: ctx.teamName, href: `/team/${ctx.teamId}` },
+          { label: ctx.programName },
+          { label: 'Schedule' },
+        ]}
+        title="Schedule"
+        subtitle={`${entries.length} entr${entries.length === 1 ? 'y' : 'ies'} in ${label}`}
+        actions={<AddScheduleDialog programId={programId} />}
+      />
 
       <div className="flex items-center justify-center gap-4">
         <Button variant="outline" size="icon" aria-label="Previous month" asChild>

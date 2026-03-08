@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import {
   getProgramId,
+  getTeamId,
   seedProgramMember,
   cleanupMemberDataByPrefix,
   cleanupByEmailPrefix,
@@ -17,6 +18,7 @@ import {
 // Uses TEAM_ADMIN storageState (set by setup project via config)
 
 let programId: string;
+let teamId: string;
 let depositAmount: number;
 let member1PmId: string;
 let member2PmId: string;
@@ -27,6 +29,9 @@ test.beforeAll(async () => {
   const id = await getProgramId(ADMIN_TEAM_NAME, ADMIN_PROGRAM_NAME);
   if (!id) throw new Error('Program not found for deposits tests');
   programId = id;
+  const tid = await getTeamId(ADMIN_TEAM_NAME);
+  if (!tid) throw new Error('Team not found for deposits tests');
+  teamId = tid;
 
   depositAmount = await getProgramDepositAmount(programId);
 
@@ -171,15 +176,18 @@ test.describe('Deposit & Penalty System', () => {
   test('dashboard shows Deposits link for payment-active program', async ({
     page,
   }) => {
-    await page.goto('/team');
+    await page.goto(`/team/${teamId}`);
 
-    // The Deposits button should be visible (payment active for our program)
-    const depositsLink = page
-      .getByRole('link', { name: /deposits/i })
-      .first();
+    // Deposits is now inside the DropdownMenu on the program card
+    // Find the program card and open its dropdown
+    const card = page.locator('[data-slot="card"]').filter({
+      hasText: ADMIN_PROGRAM_NAME,
+    });
+    await card.getByRole('button', { name: 'More actions' }).click();
+
+    // Click Deposits in the dropdown menu
+    const depositsLink = page.getByRole('menuitem', { name: /deposits/i });
     await expect(depositsLink).toBeVisible();
-
-    // Clicking it navigates to the deposits page
     await depositsLink.click();
     await expect(page).toHaveURL(/\/team\/programs\/.*\/deposits/);
   });

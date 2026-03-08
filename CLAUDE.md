@@ -29,8 +29,10 @@ upforge/
 │   │   ├── (auth)/             # Auth pages (login, signup)
 │   │   ├── (dashboard)/        # Protected dashboard routes
 │   │   │   ├── admin/          # Super Admin dashboard
-│   │   │   ├── team/           # Team Admin dashboard + programs
+│   │   │   ├── team/           # Team listing, [teamId] detail, programs
+│   │   │   ├── programs/       # Admin program management + standalone creation
 │   │   │   └── member/         # Member dashboard (read-only)
+│   │   ├── join/[code]/        # Public invite link page (semi-public)
 │   │   └── api/                # API routes
 │   ├── components/             # React components
 │   │   ├── ui/                 # shadcn/ui components
@@ -56,9 +58,11 @@ upforge/
 
 | Role | Access |
 |------|--------|
-| `SUPER_ADMIN` | Platform-wide: view all teams/programs, override anything, edit/delete debits |
-| `TEAM_ADMIN` | Own team only: create programs, mark attendance, manage members, add credits, set holidays |
+| `SUPER_ADMIN` | Platform-wide: view all teams/programs, override anything, edit/delete debits, /admin dashboard |
+| `TEAM_ADMIN` | Own teams: create programs, mark attendance, manage members, add credits, set holidays |
 | `MEMBER` | Read-only: view own attendance, deposit balance, transaction history per program |
+
+**Note:** Roles determine default landing page on login, NOT access restrictions. All authenticated users can access both `/team` and `/member` routes. Any user can create and manage multiple teams.
 
 ---
 
@@ -78,10 +82,16 @@ upforge/
 12. **Settings changes** — apply from current day forward only
 13. **Multi-team, multi-program members** — a member can belong to multiple teams and be enrolled in multiple programs, each with independent data
 14. **Conditional payment system** — only active when program's deposit amount > 0. If 0, attendance works but no financial tracking
-15. **Deposit auto-calculation** — deposit = penalty × course duration (DAYS: ×1, WEEKS: ×7, MONTHS: ×31). Admin can increase but not decrease below minimum
+15. **Deposit auto-calculation** — deposit = penalty × min(total_days, 31). Duration converted to days (DAYS: ×1, WEEKS: ×7, MONTHS: ×31), capped at 31 days (one month). Admin can increase but not decrease below minimum
 16. **Schedule is informational** — daily syllabus/topic tracker per program, does not affect attendance or penalties
+19. **Standalone programs** — admins can create programs without an existing team; a personal team is auto-created behind the scenes
+20. **Invite links** — each program has a unique invite code; members can self-join via `/join/{code}` (sign up as MEMBER role or log in, then auto-enroll)
+21. **Semi-public join page** — `/join` is accessible to both authenticated and unauthenticated users
 17. **Light & dark theme** — class-based dark mode via `next-themes`, user can toggle, system preference detected, persisted in localStorage
 18. **Soft delete** — team members and program members use `isActive` boolean for removal (preserves historical data)
+19. **Multi-team** — any user can create and manage multiple teams, regardless of role
+20. **Route access** — all authenticated users can access `/team` and `/member`; only SUPER_ADMIN can access `/admin`
+21. **Header navigation** — persistent "My Teams" and "My Programs" links in dashboard header for easy switching
 
 ---
 
@@ -155,7 +165,7 @@ SUPER_ADMIN_EMAIL=      # Hardcoded super admin email
 |-------|---------|
 | `users` | All platform users (Super Admin, Team Admin, Member) |
 | `teams` | Team container: unique name, admin link |
-| `programs` | Program within a team: penalty, duration, deposit, cutoff, weekends, active status. Unique(team_id, name) |
+| `programs` | Program within a team: penalty, duration, deposit, cutoff, weekends, active status, invite_code (unique, nullable). Unique(team_id, name) |
 | `team_members` | Links user to team (roster). Soft delete via is_active. Unique(team_id, user_id) |
 | `program_members` | Links team member to program with financials (balance, total_received). Soft delete. Unique(program_id, team_member_id) |
 | `holidays` | Program-specific non-working days. Unique(program_id, date) |
@@ -193,8 +203,8 @@ tests/
 │   ├── db.ts               # Direct DB cleanup, seed, query helpers
 │   └── auth.ts             # loginViaUI, signupViaUI, autoAcceptDialogs
 ├── auth.spec.ts            # 12 tests: signup, login, logout, role redirects
-├── route-protection.spec.ts # 9 tests: unauthenticated + role-based access
-├── team.spec.ts            # 5 tests: team CRUD, redirects
+├── route-protection.spec.ts # 7 tests: unauthenticated + role-based access (open routes)
+├── team.spec.ts            # 5 tests: team CRUD, multi-team, redirects
 ├── program.spec.ts         # 9 tests: program CRUD, settings, deposit calc
 ├── members.spec.ts         # 8 tests: roster management, enrollment
 ├── attendance.spec.ts      # 13 tests: mark individual/bulk, toggle, cutoff, holiday, auto-absent, history
@@ -204,6 +214,7 @@ tests/
 ├── member-dashboard.spec.ts # 10 tests: program info, today status, attendance, calendar, financial, transactions, navigation, empty state
 ├── notifications.spec.ts   # 5 tests: cron auth (401/200), fire-and-forget email safety
 ├── admin-dashboard.spec.ts # 10 tests: overview cards, teams table, drill-down, Super Admin access, access control
+├── standalone-programs.spec.ts # 13 tests: standalone creation, invite link UI, join page (auth/unauth), signup-via-invite flow
 ├── polish.spec.ts          # 10 tests: landing page redirects (4 roles), security headers, robots.txt, sitemap.xml
 └── smoke.spec.ts           # 2 tests: app loads, redirects
 ```
@@ -223,7 +234,7 @@ Key patterns:
 
 ## Current Status
 
-- **Phase**: 9 — Polish & Deployment (COMPLETE)
+- **Phase**: 9 — Polish & Deployment (COMPLETE) + Post-phase enhancements (multi-team, deposit calc, navigation)
 - **Phase 1 completed**: Next.js 16 initialized, shadcn/ui, Drizzle ORM (10 tables + relations), NextAuth v5, Playwright, seed script, all 8 FRDs at v2.0, implementation plan, tech docs, renamed to UpForge
 - **Phase 2 completed**: Theme toggle, middleware, sign-up, login, logout, dashboard layout, team creation, program creation (deposit auto-calc), program settings update, team member roster, program enrollment, unenroll, holiday management, team dashboard (programs grid), **48 E2E tests**
 - **Phase 3 completed**: Attendance marking page (per program), individual toggle (Present/Absent), bulk mark all present/absent, cutoff enforcement, auto-absent at cutoff (lazy eval), holiday blocking, financial side-effects (auto-debit/credit conditional on deposit > 0), attendance history calendar (monthly grid with detail panel), Super Admin override in actions (UI deferred to Phase 8), schema migration (nullable markedBy, added updatedAt), **61 Playwright E2E tests (all passing)**
@@ -233,4 +244,8 @@ Key patterns:
 - **Phase 7 completed**: Email notifications via Resend — fire-and-forget pattern (emails never block business operations), 4 notification types: absence debit (NTF-01), deposit exhausted (NTF-02), member invite (NTF-03), weekly admin summary cron (NTF-04), graceful degradation when RESEND_API_KEY not set, post-transaction email dispatch, **92 Playwright E2E tests (all passing)**
 - **Phase 8 completed**: Super Admin Dashboard — platform overview (5 metric cards), all-teams table (sortable, with drill-down), recent activity tab (transactions + attendance), team drill-down page (programs grid with links to existing `/team/programs/*` routes), shared `getTeamForUser()` helper (refactored 8 program pages for Super Admin access), SUPER_ADMIN storageState in test setup, **101 Playwright E2E tests (100 passing, 1 pre-existing flaky)**
 - **Phase 9 completed**: Polish & Deployment — role-based landing page redirect, alert→toast migration (5 calls), loading states (5 loading.tsx + spinner), error boundaries (3 error.tsx + global-error.tsx), SEO metadata (OpenGraph, robots.ts, sitemap.ts), security headers (X-Frame-Options, X-Content-Type-Options, Referrer-Policy, X-XSS-Protection, Permissions-Policy), accessibility audit (14 icon-only buttons fixed with aria-label), input validation & security audit (completed), **108 Playwright E2E tests (all passing)**
+- **Post-phase: Multi-team support** — any user can create multiple teams, route restructuring (`/team` listing → `/team/[teamId]` detail), header nav (My Teams / My Programs), middleware opened `/team` + `/member` to all roles, shared `verifyProgramOwnership()` helper, updated all server actions and 9 test files, **106 Playwright E2E tests (106 passed, 2 pre-existing flaky)**
+- **Post-phase: Deposit calculation** — cap at 31 days (one month), form field reorder (holidays before deposit)
+- **Post-phase: UI Overhaul** — Slate+Teal color theme, ConfirmDialog (AlertDialog), PageHeader with breadcrumbs, program card dropdown menus, semantic color tokens, responsive tables, mobile nav (hamburger + Sheet), responsive calendars, form width fixes
+- **Post-phase: Standalone Programs + Invite Links** — create programs without a team (auto-creates personal team), invite code per program (`invite_code` column), `/join/{code}` semi-public page, `/programs` admin page, signup with role param (MEMBER via invite), callbackUrl support in login/signup, **121 Playwright E2E tests**
 - **Local Supabase**: Running on custom ports (API=54331, DB=54332, Studio=54333) to avoid conflicts with other projects

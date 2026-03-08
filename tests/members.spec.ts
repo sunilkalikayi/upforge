@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { getProgramId } from './helpers/db';
-import { autoAcceptDialogs } from './helpers/auth';
+import { getProgramId, getTeamId } from './helpers/db';
+import { acceptConfirmDialog } from './helpers/auth';
 import {
   ADMIN_TEAM_NAME,
   ADMIN_PROGRAM_NAME,
@@ -8,6 +8,14 @@ import {
 } from './helpers/constants';
 
 // Uses TEAM_ADMIN storageState (set by setup project via config)
+
+let teamId: string;
+
+test.beforeAll(async () => {
+  const id = await getTeamId(ADMIN_TEAM_NAME);
+  if (!id) throw new Error('Team not found for members tests');
+  teamId = id;
+});
 
 const MEMBER1_NAME = 'E2E Member One';
 const MEMBER1_EMAIL = `${MEMBER_PREFIX}one@test.com`;
@@ -18,7 +26,7 @@ const MEMBER3_EMAIL = `${MEMBER_PREFIX}three@test.com`;
 
 test.describe('Team Member Management', () => {
   test('add team member with valid data', async ({ page }) => {
-    await page.goto('/team/members');
+    await page.goto(`/team/${teamId}/members`);
 
     await page.getByRole('button', { name: 'Add Member' }).click();
     await page.locator('#member-name').fill(MEMBER1_NAME);
@@ -32,7 +40,7 @@ test.describe('Team Member Management', () => {
   });
 
   test('add team member with phone number', async ({ page }) => {
-    await page.goto('/team/members');
+    await page.goto(`/team/${teamId}/members`);
 
     await page.getByRole('button', { name: 'Add Member' }).click();
     await page.locator('#member-name').fill(MEMBER2_NAME);
@@ -46,16 +54,15 @@ test.describe('Team Member Management', () => {
   });
 
   test('remove team member (soft delete)', async ({ page }) => {
-    // Set up auto-accept for native confirm() dialog
-    autoAcceptDialogs(page);
-
-    await page.goto('/team/members');
+    await page.goto(`/team/${teamId}/members`);
     await expect(page.getByText(MEMBER2_NAME)).toBeVisible();
 
     // The remove button is an icon button (Trash2) in the same row
-    // Find the row containing MEMBER2_NAME and click its trash icon button
     const row = page.locator('tr', { hasText: MEMBER2_NAME });
     await row.locator('button').click();
+
+    // Accept the confirmation dialog
+    await acceptConfirmDialog(page);
 
     // Wait for refresh
     await page.waitForTimeout(2000);
@@ -111,9 +118,6 @@ test.describe('Program Enrollment', () => {
   });
 
   test('unenroll member from program', async ({ page }) => {
-    // Set up auto-accept for native confirm() dialog
-    autoAcceptDialogs(page);
-
     const programId = await getProgramId(
       ADMIN_TEAM_NAME,
       ADMIN_PROGRAM_NAME,
@@ -126,6 +130,9 @@ test.describe('Program Enrollment', () => {
     const row = page.locator('tr', { hasText: MEMBER3_NAME });
     await row.locator('button').click();
 
+    // Accept the confirmation dialog
+    await acceptConfirmDialog(page);
+
     await page.waitForTimeout(2000);
     await page.reload();
     // Member should not be in the enrolled list anymore
@@ -135,7 +142,7 @@ test.describe('Program Enrollment', () => {
   });
 
   test('unenrolled member still exists in team roster', async ({ page }) => {
-    await page.goto('/team/members');
+    await page.goto(`/team/${teamId}/members`);
     // Member3 was added via "Add & Enroll" so should be in team roster
     await expect(page.getByText(MEMBER3_NAME)).toBeVisible();
   });

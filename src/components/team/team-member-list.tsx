@@ -1,9 +1,10 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { removeTeamMember } from '@/actions/team';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Trash2 } from 'lucide-react';
 import {
   Table,
@@ -25,30 +26,40 @@ type TeamMemberRow = {
 
 function RemoveButton({ teamMemberId }: { teamMemberId: string }) {
   const [isPending, startTransition] = useTransition();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const router = useRouter();
 
   function handleRemove() {
-    if (!confirm('Remove this member from the team? They will also be unenrolled from all programs.')) {
-      return;
-    }
-
     startTransition(async () => {
       await removeTeamMember(teamMemberId);
+      setConfirmOpen(false);
       router.refresh();
     });
   }
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Remove member"
-      onClick={handleRemove}
-      disabled={isPending}
-      className="h-8 w-8 text-muted-foreground hover:text-destructive"
-    >
-      <Trash2 className="h-4 w-4" />
-    </Button>
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Remove member"
+        onClick={() => setConfirmOpen(true)}
+        disabled={isPending}
+        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+      >
+        <Trash2 className="h-4 w-4" />
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title="Remove Team Member"
+        description="Remove this member from the team? They will also be unenrolled from all programs."
+        confirmLabel="Remove"
+        variant="destructive"
+        isPending={isPending}
+        onConfirm={handleRemove}
+      />
+    </>
   );
 }
 
@@ -62,14 +73,15 @@ export function TeamMemberList({ members }: { members: TeamMemberRow[] }) {
   }
 
   return (
+    <div className="overflow-x-auto">
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Name</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Phone</TableHead>
+          <TableHead className="hidden sm:table-cell">Email</TableHead>
+          <TableHead className="hidden sm:table-cell">Phone</TableHead>
           <TableHead>Programs</TableHead>
-          <TableHead>Joined</TableHead>
+          <TableHead className="hidden sm:table-cell">Joined</TableHead>
           <TableHead className="w-10" />
         </TableRow>
       </TableHeader>
@@ -77,10 +89,10 @@ export function TeamMemberList({ members }: { members: TeamMemberRow[] }) {
         {members.map((member) => (
           <TableRow key={member.id}>
             <TableCell className="font-medium">{member.name}</TableCell>
-            <TableCell>{member.email}</TableCell>
-            <TableCell>{member.phone || '—'}</TableCell>
+            <TableCell className="hidden sm:table-cell">{member.email}</TableCell>
+            <TableCell className="hidden sm:table-cell">{member.phone || '—'}</TableCell>
             <TableCell>{member.programCount}</TableCell>
-            <TableCell>
+            <TableCell className="hidden sm:table-cell">
               {member.joinedAt
                 ? new Date(member.joinedAt).toLocaleDateString('en-IN', {
                     day: 'numeric',
@@ -96,5 +108,6 @@ export function TeamMemberList({ members }: { members: TeamMemberRow[] }) {
         ))}
       </TableBody>
     </Table>
+    </div>
   );
 }

@@ -389,6 +389,31 @@ export async function seedCreditTransaction(
   }
 }
 
+/** Get invite code for a program by program ID */
+export async function getInviteCode(programId: string): Promise<string | null> {
+  const sql = getTestDb();
+  try {
+    const result = await sql`
+      SELECT invite_code FROM programs WHERE id = ${programId}
+    `;
+    return result[0]?.invite_code ?? null;
+  } finally {
+    await sql.end();
+  }
+}
+
+/** Set invite code for a program (for test setup) */
+export async function setInviteCode(programId: string, code: string) {
+  const sql = getTestDb();
+  try {
+    await sql`
+      UPDATE programs SET invite_code = ${code} WHERE id = ${programId}
+    `;
+  } finally {
+    await sql.end();
+  }
+}
+
 /** Get program's deposit amount */
 export async function getProgramDepositAmount(
   programId: string,
